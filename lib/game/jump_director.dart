@@ -7,6 +7,7 @@ import 'package:flame/components.dart';
 import '../logic/jump_round.dart';
 import '../logic/reaction.dart';
 import '../logic/word_flow.dart';
+import '../services/sound_effects.dart';
 import 'components/flying_letters.dart';
 import 'components/jump_ramp.dart';
 import 'components/landing.dart';
@@ -295,6 +296,7 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
     // The trick for the streak this answer will make (if it's right).
     _trick = correct ? Trick.forStreak(game.stats.streak + 1, _random) : null;
     game.skier.takeOff();
+    game.wordFlow?.sounds.takeoff();
     _bonusOnLanding = 0;
 
     // The chosen letters leave their sign and fly into the word.
@@ -416,6 +418,7 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
     if (!_lettersLanded) _lettersArrive();
     if (clean) {
       game.wordFlow?.holdCorrect(); // Keep the green word up, then clear.
+      game.wordFlow?.sounds.correct(); // Yay! And sparkles.
       skier.land(big: _superTrick); // Landing, then the fist pump.
       game.spray.burst(
         skier.skiTail,
@@ -468,6 +471,9 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
     // A crash is a sudden stop: the reaction plays out on the patch.
     game.speedFactor = min(game.speedFactor, hazardSpeed);
     final sound = kind.sound;
+    // A soft bonk and a snowy poof, then the hazard's own sound (if it
+    // has one: powder's own sound is the poof).
+    game.wordFlow?.sounds.wipeout(poof: sound != HazardSound.poof);
     if (sound != null) game.wordFlow?.sounds.hazard(sound);
     final feet = skier.skiTail;
     final body = Offset(skier.x, skier.y - skier.size.y * 0.3);

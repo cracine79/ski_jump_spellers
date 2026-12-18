@@ -8,6 +8,7 @@ import '../../game/theme.dart';
 import '../../logic/run_rating.dart';
 import '../../logic/run_stats.dart';
 import '../../models/spelling_word.dart';
+import '../../services/sound_effects.dart';
 import 'character_picture.dart';
 import 'storybook.dart';
 
@@ -689,6 +690,16 @@ class _UnlockRevealState extends State<UnlockReveal>
     vsync: this,
     duration: const Duration(seconds: 12),
   )..repeat();
+
+  @override
+  void initState() {
+    super.initState();
+    // A fanfare as they bounce in, then their own sound.
+    MenuSounds.fanfare();
+    Future<void>.delayed(const Duration(milliseconds: 1300), () {
+      if (mounted) MenuSounds.animal(widget.character);
+    });
+  }
 
   @override
   void dispose() {

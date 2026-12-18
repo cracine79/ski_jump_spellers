@@ -28,10 +28,10 @@ void main() {
       'Zack',
       'Ruby',
     ]);
-    final fox = characters.firstWhere((c) => c.id == 'fox');
-    expect(unlockedBetween(0, fox.starsNeeded - 1), isEmpty);
-    expect(unlockedBetween(fox.starsNeeded - 1, fox.starsNeeded), [fox]);
-    expect(unlockedBetween(fox.starsNeeded, fox.starsNeeded + 1), isEmpty);
+    final husky = characters.firstWhere((c) => c.id == 'husky');
+    expect(unlockedBetween(0, husky.starsNeeded - 1), isEmpty);
+    expect(unlockedBetween(husky.starsNeeded - 1, husky.starsNeeded), [husky]);
+    expect(unlockedBetween(husky.starsNeeded, husky.starsNeeded + 1), isEmpty);
     // Every id is different and, after the free ones, they get harder to
     // unlock.
     expect(characters.map((c) => c.id).toSet().length, characters.length);
@@ -162,12 +162,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('NEW FRIEND!'), findsNothing);
 
-    final fox = characters.firstWhere((c) => c.id == 'fox');
-    saved.value = SavedTotals(stars: 7, snowflakes: 30, unlocked: [fox]);
+    final husky = characters.firstWhere((c) => c.id == 'husky');
+    saved.value = SavedTotals(stars: 7, snowflakes: 30, unlocked: [husky]);
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('NEW FRIEND!'), findsWidgets);
-    expect(find.text(fox.name), findsWidgets);
+    expect(find.text(husky.name), findsWidgets);
 
     await tester.tap(find.text('Yay!'));
     await tester.pump();
@@ -182,7 +182,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Zack'), findsOneWidget);
     expect(find.text('Ruby'), findsOneWidget);
-    expect(find.text('Frosty Fox'), findsOneWidget); // 6 stars: unlocked.
+    expect(find.text('Flurry the Husky'), findsOneWidget); // 6 stars: unlocked.
     expect(find.text('???'), findsWidgets);
     expect(find.text('7'), findsWidgets);
   });

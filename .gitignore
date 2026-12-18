@@ -50,3 +50,6 @@ app.*.map.json
 # Python setup for the art build scripts in tools/
 tools/.venv/
 __pycache__/
+
+# Downloaded sounds waiting to be imported (tool/import_sounds.sh)
+assets/audio/incoming/

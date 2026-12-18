@@ -69,6 +69,21 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     _Card(
+                      icon: Icons.music_note_rounded,
+                      title: 'Music',
+                      subtitle: 'Cheerful music in the background.',
+                      trailing: ValueListenableBuilder<bool>(
+                        valueListenable: AppSettings.musicOn,
+                        builder: (context, on, _) => Switch(
+                          value: on,
+                          activeThumbColor: Palette.snowHighlight,
+                          activeTrackColor: Palette.pine,
+                          onChanged: AppSettings.setMusicOn,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    _Card(
                       icon: Icons.flag_rounded,
                       title: 'Words per course',
                       subtitle: 'How many words before the finish line.',

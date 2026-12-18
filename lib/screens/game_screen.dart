@@ -20,6 +20,7 @@ import '../logic/star_bank.dart';
 import '../logic/word_flow.dart';
 import '../services/sound_effects.dart';
 import '../services/speech.dart';
+import '../services/music.dart';
 import 'characters_screen.dart';
 import 'widgets/hud.dart';
 import 'widgets/jump_overlays.dart';
@@ -106,7 +107,7 @@ class _GameScreenState extends State<GameScreen> {
       snowflakes: snowflakes,
       unlocked: unlocked,
     );
-    if (unlocked.isNotEmpty) unawaited(_flow.sounds.cheer());
+    // (An unlock plays its fanfare when the big reveal appears.)
   }
 
   @override
@@ -114,6 +115,7 @@ class _GameScreenState extends State<GameScreen> {
     super.initState();
     _stats.addListener(_bankTotals);
     unawaited(_flow.sounds.preload());
+    unawaited(Music.setInGame(true)); // Quieter, for the voice.
     unawaited(SkierSheet.load()); // The skier's pictures.
     unawaited(ObstacleSheet.load()); // The obstacles' pictures.
     unawaited(LandingSheet.load()); // The landings' pictures.
@@ -122,6 +124,7 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    unawaited(Music.setInGame(false));
     // Stop talking when leaving the game. Only dispose a flow we made.
     _flow.stop();
     if (widget.wordFlow == null) _flow.dispose();

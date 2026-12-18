@@ -4,6 +4,7 @@ import '../data/characters.dart';
 import '../game/theme.dart';
 import '../logic/app_settings.dart';
 import '../logic/star_bank.dart';
+import '../services/sound_effects.dart';
 import 'widgets/character_picture.dart';
 import 'widgets/storybook.dart';
 
@@ -185,7 +186,19 @@ class _CharacterCard extends StatelessWidget {
         ],
       ),
     );
-    if (!canPick) return card;
+    if (!canPick) {
+      // An unlocked animal: tap to hear them.
+      if (!unlocked || character.sound == null) return card;
+      return Semantics(
+        button: true,
+        label: 'Hear ${character.name}',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => MenuSounds.animal(character),
+          child: card,
+        ),
+      );
+    }
     return Semantics(
       button: true,
       selected: chosen,

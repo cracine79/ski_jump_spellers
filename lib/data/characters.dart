@@ -12,6 +12,7 @@ class SkiCharacter {
     this.emoji = '',
     this.artFolder,
     this.waveFrames = const [],
+    this.sound,
   });
 
   /// Saved on the device, so don't change it once it's been used.
@@ -31,6 +32,10 @@ class SkiCharacter {
   /// The two pictures of the character waving on the start screen (made
   /// by tools/build_homepage_art.py).
   final List<String> waveFrames;
+
+  /// The character's own sound, in assets/audio/ (e.g. the husky's howl),
+  /// played when they're unlocked or tapped. Null for none.
+  final String? sound;
 
   /// True if the character has their own sprite sheet.
   bool get hasArt => artFolder != null;
@@ -59,20 +64,42 @@ const List<SkiCharacter> characters = [
       'assets/Homepage/title/ruby_wave_2.png',
     ],
   ),
-  SkiCharacter(id: 'fox', name: 'Frosty Fox', starsNeeded: 6, emoji: '🦊'),
+  // The animals: emoji stand in until their art is drawn.
+  SkiCharacter(
+    id: 'husky',
+    name: 'Flurry the Husky',
+    starsNeeded: 6,
+    emoji: '🐺',
+    sound: 'animals/husky.m4a',
+  ),
   SkiCharacter(
     id: 'penguin',
     name: 'Pip the Penguin',
     starsNeeded: 15,
     emoji: '🐧',
+    sound: 'animals/penguin.m4a',
+  ),
+  SkiCharacter(
+    id: 'moose',
+    name: 'Maple the Moose',
+    starsNeeded: 30,
+    emoji: '🫎',
+    sound: 'animals/moose.m4a',
   ),
   SkiCharacter(
     id: 'bear',
     name: 'Bobble Bear',
-    starsNeeded: 30,
+    starsNeeded: 50,
     emoji: '🐻‍❄️',
+    sound: 'animals/bear.m4a',
   ),
-  SkiCharacter(id: 'snowman', name: 'Snowy', starsNeeded: 50, emoji: '⛄'),
+  SkiCharacter(
+    id: 'yeti',
+    name: 'Yuki the Yeti',
+    starsNeeded: 75,
+    emoji: '👣',
+    sound: 'animals/yeti.m4a',
+  ),
 ];
 
 /// Characters unlocked by going from [before] to [after] lifetime stars,

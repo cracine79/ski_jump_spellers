@@ -405,6 +405,7 @@ class SkiGame extends FlameGame with DragCallbacks {
     if (!jumps.canSteer || finish.crossed || stats.ended) return;
     final to = (skier.lane + (direction < 0 ? -1 : 1)).clamp(0, laneCount - 1);
     if (jumps.laneClosed(to)) return; // No jump there: fenced off.
+    if (to != skier.lane) wordFlow?.sounds.swoosh();
     skier.lane = to;
   }
 }

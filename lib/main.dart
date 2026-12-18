@@ -1,15 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'game/theme.dart';
+
+import 'dart:async';
+
 import 'logic/app_settings.dart';
 import 'screens/start_screen.dart';
+import 'services/music.dart';
 
 Future<void> main() async {
-  // Read the saved settings (sound, words per course) before showing
-  // anything.
+  // Read the saved settings (sound, music, words per course) before
+  // showing anything.
   WidgetsFlutterBinding.ensureInitialized();
   await AppSettings.load();
   runApp(const SkiJumpSpellersApp());
+  unawaited(Music.start());
 }
 
 class SkiJumpSpellersApp extends StatelessWidget {

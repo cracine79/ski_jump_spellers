@@ -44,6 +44,12 @@ class FakeSounds implements SoundEffects {
 
   /// Every hazard sound played, in order.
   final List<HazardSound> hazards = [];
+  int swooshes = 0;
+  int takeoffs = 0;
+  int corrects = 0;
+
+  /// Every wipeout, in order: true if it had its own poof.
+  final List<bool> wipeouts = [];
 
   @override
   Future<void> preload() async {}
@@ -62,4 +68,16 @@ class FakeSounds implements SoundEffects {
 
   @override
   Future<void> hazard(HazardSound sound) async => hazards.add(sound);
+
+  @override
+  Future<void> swoosh() async => swooshes++;
+
+  @override
+  Future<void> takeoff() async => takeoffs++;
+
+  @override
+  Future<void> correct() async => corrects++;
+
+  @override
+  Future<void> wipeout({bool poof = true}) async => wipeouts.add(poof);
 }

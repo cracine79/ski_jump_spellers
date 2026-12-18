@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flame_audio/flame_audio.dart';
 
+import '../data/characters.dart';
 import '../logic/app_settings.dart';
 
 /// The sounds for landing in a hazard after a wrong answer.
@@ -44,6 +45,19 @@ abstract interface class SoundEffects {
   /// The sound for landing in a hazard (see [HazardSound]).
   Future<void> hazard(HazardSound sound);
 
+  /// A quick, soft swoosh for changing lanes.
+  Future<void> swoosh();
+
+  /// A springy "fwoomp" as the skier leaves the ramp.
+  Future<void> takeoff();
+
+  /// A right answer: a quick cheer and a sprinkle of sparkly bells.
+  Future<void> correct();
+
+  /// A wipeout: a soft "bonk", then a snowy "poof" (left out with
+  /// [poof] false, when the hazard's own sound is already a poof).
+  Future<void> wipeout({bool poof = true});
+
   /// How many different chime pitches there are.
   static const int chimeSteps = 8;
 }
@@ -51,12 +65,17 @@ abstract interface class SoundEffects {
 /// Real sound effects, played from assets/audio/. Silent when sound is
 /// turned off in Settings ([AppSettings.soundOn]).
 ///
-/// whoosh.wav, cheer.wav, bonk.wav and chime_0.wav … chime_7.wav are made by the
-/// scripts in tool/.
+/// Every sound is made by a script in tool/ (generate_game_sounds.py
+/// makes swoosh, takeoff, sparkle, cheer_short and fanfare). See
+/// docs/sounds.md.
 class GameSounds implements SoundEffects {
   static const _whoosh = 'whoosh.wav';
   static const _cheer = 'cheer.wav';
   static const _bonk = 'bonk.wav';
+  static const _swoosh = 'swoosh.wav';
+  static const _takeoff = 'takeoff.wav';
+  static const _sparkle = 'sparkle.wav';
+  static const _cheerShort = 'cheer_short.wav';
   static String _hazardFile(HazardSound s) => '${s.name}.wav';
   static final Map<HazardSound, AudioPool> _hazardPools = {};
   static final _chimes = [
@@ -73,6 +92,10 @@ class GameSounds implements SoundEffects {
   // a hit, catching the loose ones). So chimes never ask a pool for more
   // players than it has: see chime().
   static AudioPool? _bonkPool;
+  static AudioPool? _swooshPool;
+  static AudioPool? _takeoffPool;
+  static AudioPool? _sparklePool;
+  static AudioPool? _cheerShortPool;
   static final Map<int, AudioPool> _chimePools = {};
   static Future<void>? _pooling;
 
@@ -99,6 +122,10 @@ class GameSounds implements SoundEffects {
       _whoosh,
       _cheer,
       _bonk,
+      _swoosh,
+      _takeoff,
+      _sparkle,
+      _cheerShort,
       ..._chimes,
       for (final s in HazardSound.values) _hazardFile(s),
     ]);
@@ -110,6 +137,28 @@ class GameSounds implements SoundEffects {
       _bonk,
       minPlayers: 2,
       maxPlayers: 3,
+    );
+    // Lanes can change quickly: a few players.
+    _swooshPool = await FlameAudio.createPool(
+      _swoosh,
+      minPlayers: 3,
+      maxPlayers: 3,
+    );
+    // Once per jump each.
+    _takeoffPool = await FlameAudio.createPool(
+      _takeoff,
+      minPlayers: 1,
+      maxPlayers: 1,
+    );
+    _sparklePool = await FlameAudio.createPool(
+      _sparkle,
+      minPlayers: 1,
+      maxPlayers: 1,
+    );
+    _cheerShortPool = await FlameAudio.createPool(
+      _cheerShort,
+      minPlayers: 1,
+      maxPlayers: 1,
     );
     // One player each: a hazard sound plays once per wrong landing.
     for (final s in HazardSound.values) {
@@ -159,6 +208,36 @@ class GameSounds implements SoundEffects {
   }
 
   @override
+  Future<void> swoosh() async {
+    if (!AppSettings.soundOn.value) return;
+    await _swooshPool?.start(volume: 0.5);
+  }
+
+  @override
+  Future<void> takeoff() async {
+    if (!AppSettings.soundOn.value) return;
+    await _takeoffPool?.start(volume: 0.7);
+  }
+
+  @override
+  Future<void> correct() async {
+    if (!AppSettings.soundOn.value) return;
+    await Future.wait([
+      if (_cheerShortPool != null) _cheerShortPool!.start(volume: 0.6),
+      if (_sparklePool != null) _sparklePool!.start(volume: 0.7),
+    ]);
+  }
+
+  @override
+  Future<void> wipeout({bool poof = true}) async {
+    if (!AppSettings.soundOn.value) return;
+    await bonk();
+    if (!poof) return;
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    await _hazardPools[HazardSound.poof]?.start(volume: 0.7);
+  }
+
+  @override
   Future<void> chime(int step) async {
     if (!AppSettings.soundOn.value) return;
     final index = step.clamp(0, SoundEffects.chimeSteps - 1);
@@ -184,12 +263,24 @@ abstract final class MenuSounds {
   static final bool _inTest = Platform.environment.containsKey('FLUTTER_TEST');
 
   /// A soft "boop" for pressing a button (made by tool/generate_tap.py).
-  static Future<void> tap() async {
+  static Future<void> tap() => _play('tap.wav', 0.7);
+
+  /// A bright brass fanfare for unlocking a character.
+  static Future<void> fanfare() => _play('fanfare.wav', 0.8);
+
+  /// The character's own sound (the husky's howl, the penguin's squawk,
+  /// ...), if it has one.
+  static Future<void> animal(SkiCharacter c) async {
+    final file = c.sound;
+    if (file != null) await _play(file, 0.8);
+  }
+
+  static Future<void> _play(String file, double volume) async {
     if (_inTest || !AppSettings.soundOn.value) return;
     try {
-      await FlameAudio.play('tap.wav', volume: 0.7);
+      await FlameAudio.play(file, volume: volume);
     } catch (_) {
-      // A missing sound must never stop a button from working.
+      // A missing sound must never stop a button (or anything) working.
     }
   }
 }

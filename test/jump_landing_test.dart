@@ -12,6 +12,7 @@ import 'package:ski_jump_spellers/game/ski_game.dart';
 import 'package:ski_jump_spellers/logic/reaction.dart';
 import 'package:ski_jump_spellers/logic/run_stats.dart';
 import 'package:ski_jump_spellers/logic/word_flow.dart';
+import 'package:ski_jump_spellers/services/sound_effects.dart';
 
 import 'fakes.dart';
 
@@ -47,6 +48,24 @@ Future<void> _until(
 }
 
 void main() {
+  testWidgets('changing lanes swooshes', (tester) async {
+    final game = await _gameWithJumps(tester);
+    final sounds = game.wordFlow!.sounds as FakeSounds;
+    final from = game.skier.lane;
+    // Swipe towards an open lane next door.
+    final right =
+        from + 1 < SkiGame.laneCount && !game.jumps.laneClosed(from + 1);
+    await tester.drag(
+      find.byType(GameWidget<SkiGame>),
+      Offset(right ? 160 : -160, 0),
+    );
+    await tester.pump();
+    expect(game.skier.lane, isNot(from));
+    expect(sounds.swooshes, 1);
+    game.wordFlow!.stop();
+    await tester.pump(const Duration(seconds: 8)); // Let its timers finish.
+  });
+
   testWidgets('nothing exists beyond the ridge until takeoff', (tester) async {
     final game = await _gameWithJumps(tester);
     final crest = game.jumps.crestZ!;
@@ -102,6 +121,11 @@ void main() {
     expect(maxPan, greaterThan(0)); // The camera panned to the landing.
     expect(game.jumps.cameraPan, 0); // ...and came back.
     expect(game.descendants().whereType<JumpLetters>(), isEmpty); // Faded away.
+    // Sounds: a takeoff, and a cheer with sparkles; no wipeout.
+    final sounds = game.wordFlow!.sounds as FakeSounds;
+    expect(sounds.takeoffs, 1);
+    expect(sounds.corrects, 1);
+    expect(sounds.wipeouts, isEmpty);
     game.wordFlow!.stop();
     await tester.pump(const Duration(seconds: 8)); // Let its timers finish.
   });
@@ -132,6 +156,11 @@ void main() {
     expect((x - patch.centerX).abs(), lessThan(patch.width / 2));
     final sounds = game.wordFlow!.sounds as FakeSounds;
     expect(sounds.hazards, [kind.sound]);
+    // A bonk and a poof (unless the hazard's own sound is the poof), and
+    // no cheer.
+    expect(sounds.wipeouts, [kind.sound != HazardSound.poof]);
+    expect(sounds.corrects, 0);
+    expect(sounds.takeoffs, 1);
 
     // Back up on the skis, and the next word comes along.
     await _until(tester, game, () => game.jumps.stage == JumpStage.none);
