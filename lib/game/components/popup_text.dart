@@ -1,0 +1,114 @@
+import 'dart:math';
+import 'dart:ui' hide TextStyle;
+
+import 'package:flame/components.dart';
+import 'package:flutter/painting.dart' show TextPainter, TextSpan, TextStyle;
+
+import '../ski_game.dart';
+import '../theme.dart';
+
+/// Chunky text that pops up, floats upward and fades: "+150", or a
+/// trick's name in big bouncy letters ("360 TAIL GRAB!").
+class PopupText extends Component with HasGameReference<SkiGame> {
+  PopupText(
+    this.text, {
+    required this.at,
+    this.color = Palette.yellow,
+    this.big = false,
+    this.bouncy = false,
+  }) : super(priority: 18);
+
+  final String text;
+  final Offset at;
+  final Color color;
+  final bool big;
+
+  /// Springs in with a wobbly bounce and a little wiggle (trick names).
+  final bool bouncy;
+
+  /// Seconds on screen.
+  static const double life = 1.3;
+
+  double _t = 0;
+  TextPainter? _fill, _outline;
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    _t += dt;
+    if (_t >= life) removeFromParent();
+  }
+
+  @override
+  void render(Canvas canvas) {
+    final size = bouncy ? 44.0 : (big ? 40.0 : 34.0);
+    _fill ??= _painter(size, outline: false);
+    _outline ??= _painter(size, outline: true);
+
+    final p = _t / life;
+    final pop = bouncy
+        ? (p < 0.35 ? _elastic(p / 0.35) : 1.0)
+        : (p < 0.15 ? _easeOutBack(p / 0.15) : 1.0);
+    final alpha = p < 0.7 ? 1.0 : 1 - (p - 0.7) / 0.3;
+    final rise = 50 * p;
+
+    // Long text (like "360 SPREAD EAGLE!") shrinks to fit narrow screens,
+    // then stays fully on screen.
+    final fit = min(1.0, (game.size.x - 20) / _fill!.width);
+    final halfWidth = _fill!.width * fit / 2;
+    final x = at.dx
+        .clamp(
+          halfWidth + 10,
+          max(halfWidth + 10, game.size.x - halfWidth - 10),
+        )
+        .toDouble();
+    canvas.saveLayer(
+      null,
+      Paint()..color = Palette.ink.withValues(alpha: alpha),
+    );
+    canvas.translate(x, at.dy - rise);
+    canvas.scale(pop * fit);
+    canvas.rotate(
+      bouncy ? -0.06 + sin(_t * 9) * 0.05 * (1 - p) : (big ? -0.06 : 0),
+    );
+    final offset = Offset(-_fill!.width / 2, -_fill!.height / 2);
+    _outline!.paint(canvas, offset);
+    _fill!.paint(canvas, offset);
+    canvas.restore();
+  }
+
+  TextPainter _painter(double size, {required bool outline}) {
+    return TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontSize: size,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 1,
+          color: outline ? null : color,
+          foreground: outline
+              ? (Paint()
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = size / 5
+                  ..strokeJoin = StrokeJoin.round
+                  ..color = Palette.ink)
+              : null,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+  }
+
+  /// Overshoots and wobbles before settling at 1, like a spring.
+  static double _elastic(double t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return pow(2, -10 * t) * sin((t * 10 - 0.75) * (2 * pi / 3)) + 1;
+  }
+
+  static double _easeOutBack(double t) {
+    const c1 = 1.70158, c3 = c1 + 1;
+    final u = t - 1;
+    return 1 + c3 * u * u * u + c1 * u * u;
+  }
+}

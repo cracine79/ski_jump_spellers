@@ -1,0 +1,819 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/characters.dart';
+import '../../game/theme.dart';
+import '../../logic/run_rating.dart';
+import '../../logic/run_stats.dart';
+import '../../models/spelling_word.dart';
+import 'character_picture.dart';
+import 'storybook.dart';
+
+/// What was saved on the device when the run ended: the new lifetime
+/// totals, and any characters those stars unlocked.
+class SavedTotals {
+  const SavedTotals({
+    required this.stars,
+    required this.snowflakes,
+    this.unlocked = const [],
+  });
+
+  final int stars, snowflakes;
+  final List<SkiCharacter> unlocked;
+}
+
+/// The results, shown when the run ends (at the finish line, or early if
+/// the last life is lost): 1 to 3 stars, the score, best streak, stars
+/// and snowflakes collected, and the words to practice, each spelled
+/// right with its tricky letters picked out and a button to hear it.
+///
+/// It's always cheerful: even a tough run earns a star and a kind word.
+/// If the stars unlocked a new character, a big reveal plays on top.
+class ResultsPanel extends StatefulWidget {
+  const ResultsPanel({
+    super.key,
+    required this.stats,
+    required this.onPlayAgain,
+    required this.onHome,
+    this.onCharacters,
+    this.missedWords = _none,
+    this.onSpeak,
+    this.saved,
+  });
+
+  final RunStats stats;
+
+  /// The words missed this run (asked for when the results appear).
+  final List<SpellingWord> Function() missedWords;
+
+  /// Says a word out loud (the speaker buttons).
+  final ValueChanged<String>? onSpeak;
+
+  /// The lifetime totals, once this run has been added (null until then).
+  final ValueListenable<SavedTotals?>? saved;
+
+  final VoidCallback onPlayAgain;
+  final VoidCallback onHome;
+  final VoidCallback? onCharacters;
+
+  static List<SpellingWord> _none() => const [];
+
+  @override
+  State<ResultsPanel> createState() => _ResultsPanelState();
+}
+
+class _ResultsPanelState extends State<ResultsPanel>
+    with SingleTickerProviderStateMixin {
+  /// Plays once when the results appear: the stars pop in one by one.
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  List<SpellingWord> _missed = const [];
+
+  /// How many of the newly unlocked characters have been revealed and
+  /// waved away.
+  int _revealsDone = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.stats.addListener(_onStats);
+    _onStats();
+  }
+
+  @override
+  void dispose() {
+    widget.stats.removeListener(_onStats);
+    _intro.dispose();
+    super.dispose();
+  }
+
+  void _onStats() {
+    if (widget.stats.ended && !_intro.isAnimating && _intro.value == 0) {
+      setState(() => _missed = widget.missedWords());
+      _intro.forward();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = widget.stats.ended;
+    return IgnorePointer(
+      ignoring: !visible,
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: const Duration(milliseconds: 400),
+        child: visible ? _screen() : const SizedBox.shrink(),
+      ),
+    );
+  }
+
+  Widget _screen() {
+    final saved = widget.saved;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // A bright sky, with the sunset glow at the bottom.
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Palette.sky,
+                Palette.skyLight,
+                Palette.sunsetLilac,
+                Palette.sunsetPink,
+              ],
+              stops: [0, 0.45, 0.8, 1],
+            ),
+          ),
+        ),
+        AnimatedBuilder(
+          animation: _intro,
+          builder: (context, _) =>
+              CustomPaint(painter: _SparklePainter(_intro.value)),
+        ),
+        SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: saved == null
+                          ? _content(null)
+                          : ValueListenableBuilder<SavedTotals?>(
+                              valueListenable: saved,
+                              builder: (context, totals, _) => _content(totals),
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+                child: _buttons(),
+              ),
+            ],
+          ),
+        ),
+        if (saved != null)
+          ValueListenableBuilder<SavedTotals?>(
+            valueListenable: saved,
+            builder: (context, totals, _) {
+              final unlocked = totals?.unlocked ?? const [];
+              if (_revealsDone >= unlocked.length) {
+                return const SizedBox.shrink();
+              }
+              return UnlockReveal(
+                key: ValueKey(unlocked[_revealsDone].id),
+                character: unlocked[_revealsDone],
+                onDone: () => setState(() => _revealsDone++),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _content(SavedTotals? totals) {
+    final stats = widget.stats;
+    final stars = RunRating.stars(
+      right: stats.wordsRight,
+      tried: stats.wordsTried,
+    );
+    final cheer = RunRating.cheer(stars, finished: stats.finishedCourse);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _StarRow(stars: stars, intro: _intro),
+        const SizedBox(height: 6),
+        FittedBox(
+          child: OutlinedTitle(cheer.title, fill: Palette.yellow, fontSize: 46),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          cheer.message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: Palette.ink,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _StatTile(
+                icon: Icons.emoji_events_rounded,
+                color: Palette.orange,
+                label: 'Score',
+                value: '${stats.score}',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _StatTile(
+                icon: Icons.local_fire_department_rounded,
+                color: Palette.red,
+                label: 'Best streak',
+                value: '${stats.bestStreak}',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _StatTile(
+                icon: Icons.star_rounded,
+                color: Palette.yellow,
+                label: 'Stars',
+                value: '+$stars',
+                note: totals == null ? null : '${totals.stars} in all',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _StatTile(
+                icon: Icons.speed_rounded,
+                color: Palette.sky,
+                label: 'Top speed',
+                value: '${stats.topSpeed.round()} mph',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _StatTile(
+                icon: Icons.downhill_skiing_rounded,
+                color: Palette.pine,
+                label: 'Longest jump',
+                value: stats.longestJump == 0 ? '–' : '${stats.longestJump} ft',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _snowflakes(totals),
+        const SizedBox(height: 16),
+        _practice(),
+      ],
+    );
+  }
+
+  /// Play Again, with Characters and Home under it. Kept at the bottom
+  /// of the screen so they're always in reach, however long the list.
+  Widget _buttons() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ChunkyButton(
+          label: 'Play Again',
+          height: 76,
+          fontSize: 36,
+          onPressed: widget.onPlayAgain,
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (widget.onCharacters != null) ...[
+              Flexible(
+                child: FittedBox(
+                  child: ChunkyButton(
+                    label: 'Characters',
+                    color: Palette.sunsetPurple,
+                    width: 200,
+                    height: 58,
+                    fontSize: 26,
+                    onPressed: widget.onCharacters!,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Flexible(
+              child: FittedBox(
+                child: ChunkyButton(
+                  label: 'Home',
+                  color: Palette.skyDeep,
+                  width: 150,
+                  height: 58,
+                  fontSize: 26,
+                  onPressed: widget.onHome,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// "+12 snowflakes", with the lifetime total underneath once saved.
+  Widget _snowflakes(SavedTotals? totals) {
+    return _Sticker(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.ac_unit_rounded, color: Palette.sky, size: 30),
+          const SizedBox(width: 8),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: OutlinedTitle(
+                '+${widget.stats.snowflakesEarned} snowflakes',
+                fill: Palette.skyLight,
+                fontSize: 26,
+              ),
+            ),
+          ),
+          if (totals != null) ...[
+            const SizedBox(width: 8),
+            Text(
+              '(${totals.snowflakes} in all)',
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Palette.ink,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The missed words, spelled right, or a well-done if there were none.
+  Widget _practice() {
+    if (_missed.isEmpty) {
+      return _Sticker(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.check_circle_rounded,
+              color: Palette.pine,
+              size: 30,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                widget.stats.wordsTried == 0
+                    ? 'Ready for your first word!'
+                    : 'Every word spelled right!',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: Palette.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return _Sticker(
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            "Let's practice these!",
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: Palette.ink,
+            ),
+          ),
+          const Text(
+            'The tricky letters are in orange.',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Palette.ink,
+            ),
+          ),
+          const SizedBox(height: 6),
+          for (final w in _missed)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(child: TrickyWord(word: w)),
+                  RoundChunkyButton(
+                    icon: Icons.volume_up_rounded,
+                    label: 'Hear ${w.word}',
+                    size: 48,
+                    onPressed: () => widget.onSpeak?.call(w.word),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A word spelled right, with its tricky letters (the ones that were
+/// missing) highlighted in orange.
+class TrickyWord extends StatelessWidget {
+  const TrickyWord({super.key, required this.word, this.fontSize = 32});
+
+  final SpellingWord word;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final game = word.game;
+    final base = TextStyle(
+      fontSize: fontSize,
+      fontWeight: FontWeight.w900,
+      color: Palette.ink,
+      letterSpacing: 1.5,
+    );
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text.rich(
+        TextSpan(
+          style: base,
+          children: [
+            TextSpan(text: game.before),
+            TextSpan(
+              text: game.missing,
+              style: TextStyle(
+                color: Palette.orange,
+                background: Paint()
+                  ..color = Palette.yellow.withValues(alpha: 0.35),
+                shadows: const [
+                  Shadow(color: Palette.ink, offset: Offset(0, 2)),
+                ],
+              ),
+            ),
+            TextSpan(text: game.after),
+          ],
+        ),
+        semanticsLabel: word.word,
+      ),
+    );
+  }
+}
+
+/// Three big stars; the ones earned pop in one after another, the rest
+/// stay as pale outlines.
+class _StarRow extends StatelessWidget {
+  const _StarRow({required this.stars, required this.intro});
+
+  final int stars;
+  final Animation<double> intro;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '$stars ${stars == 1 ? 'star' : 'stars'}',
+      excludeSemantics: true,
+      child: AnimatedBuilder(
+        animation: intro,
+        builder: (context, _) => Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var i = 0; i < 3; i++)
+              Padding(
+                // The middle star sits a little higher and bigger.
+                padding: EdgeInsets.only(bottom: i == 1 ? 14 : 0),
+                child: _star(i),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _star(int i) {
+    final size = i == 1 ? 84.0 : 66.0;
+    final earned = i < stars;
+    // Each earned star pops in during its own slice of the intro.
+    final start = 0.15 + i * 0.22;
+    final t = ((intro.value - start) / 0.3).clamp(0.0, 1.0);
+    final pop = earned ? Curves.elasticOut.transform(t) : 1.0;
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(
+            Icons.star_rounded,
+            size: size,
+            color: Palette.snowHighlight.withValues(alpha: 0.6),
+            shadows: const [
+              Shadow(color: Palette.inkSoft, offset: Offset(0, 3)),
+            ],
+          ),
+          if (earned)
+            Transform.scale(
+              scale: pop,
+              child: Transform.rotate(
+                angle: (1 - t) * -0.6,
+                child: Icon(
+                  Icons.star_rounded,
+                  size: size,
+                  color: Palette.yellow,
+                  shadows: const [
+                    Shadow(color: Palette.ink, offset: Offset(0, 4)),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.value,
+    this.note,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label, value;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Sticker(
+      padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            color: color,
+            size: 32,
+            shadows: const [Shadow(color: Palette.ink, offset: Offset(0, 2))],
+          ),
+          FittedBox(child: OutlinedTitle(value, fill: color, fontSize: 30)),
+          FittedBox(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: Palette.ink,
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 18,
+            child: note == null
+                ? null
+                : FittedBox(
+                    child: Text(
+                      note!,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Palette.ink,
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A white rounded card with a thick outline and a solid shadow.
+class _Sticker extends StatelessWidget {
+  const _Sticker({
+    required this.child,
+    this.padding = const EdgeInsets.all(12),
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Palette.snowHighlight,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Palette.ink, width: 3),
+        boxShadow: const [BoxShadow(color: Palette.ink, offset: Offset(0, 5))],
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Little twinkling stars and snowflakes scattered over the sky.
+class _SparklePainter extends CustomPainter {
+  _SparklePainter(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final random = Random(7); // Same spots every time.
+    for (var i = 0; i < 28; i++) {
+      final p = Offset(
+        random.nextDouble() * size.width,
+        random.nextDouble() * size.height,
+      );
+      final phase = random.nextDouble();
+      final glow = 0.35 + 0.35 * sin((t * 3 + phase) * pi * 2);
+      final r = 3 + random.nextDouble() * 5;
+      final paint = Paint()
+        ..color = Palette.snowHighlight.withValues(alpha: glow.clamp(0, 1));
+      // A four-pointed twinkle.
+      final path = Path()
+        ..moveTo(p.dx, p.dy - r * 2)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx + r * 2, p.dy)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy + r * 2)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx - r * 2, p.dy)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy - r * 2);
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparklePainter old) => old.t != t;
+}
+
+/// The big reveal for a newly unlocked character: spinning sunbeams,
+/// the character bouncing in, its name, and a button to carry on.
+class UnlockReveal extends StatefulWidget {
+  const UnlockReveal({
+    super.key,
+    required this.character,
+    required this.onDone,
+  });
+
+  final SkiCharacter character;
+  final VoidCallback onDone;
+
+  @override
+  State<UnlockReveal> createState() => _UnlockRevealState();
+}
+
+class _UnlockRevealState extends State<UnlockReveal>
+    with TickerProviderStateMixin {
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..forward();
+
+  /// Keeps the sunbeams turning.
+  late final AnimationController _spin = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 12),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    _spin.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Palette.ink.withValues(alpha: 0.7),
+      child: SafeArea(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_pop, _spin]),
+          builder: (context, _) {
+            final p = _pop.value;
+            final pop = Curves.elasticOut.transform(
+              ((p - 0.1) / 0.9).clamp(0.0, 1.0),
+            );
+            return Stack(
+              alignment: Alignment.center,
+              children: [
+                Opacity(
+                  opacity: Curves.easeOut.transform(p),
+                  child: CustomPaint(
+                    size: Size.infinite,
+                    painter: _SunbeamPainter(_spin.value),
+                  ),
+                ),
+                SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Transform.scale(
+                        scale: 0.6 + 0.4 * Curves.easeOutBack.transform(p),
+                        child: const FittedBox(
+                          child: OutlinedTitle(
+                            'NEW FRIEND!',
+                            fill: Palette.yellow,
+                            fontSize: 50,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Transform.scale(
+                        scale: pop,
+                        child: CharacterPicture(
+                          character: widget.character,
+                          size: 170,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Opacity(
+                        opacity: ((p - 0.4) / 0.3).clamp(0.0, 1.0),
+                        child: Column(
+                          children: [
+                            FittedBox(
+                              child: OutlinedTitle(
+                                widget.character.name,
+                                fill: Palette.snowHighlight,
+                                fontSize: 38,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'unlocked! Find them in Characters.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: Palette.snowHighlight,
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            ChunkyButton(
+                              label: 'Yay!',
+                              color: Palette.pine,
+                              onPressed: widget.onDone,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Golden rays turning slowly behind the revealed character.
+class _SunbeamPainter extends CustomPainter {
+  _SunbeamPainter(this.turn);
+
+  final double turn;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.longestSide;
+    const beams = 14;
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Palette.yellow.withValues(alpha: 0.55),
+          Palette.yellow.withValues(alpha: 0),
+        ],
+      ).createShader(Rect.fromCircle(center: c, radius: r * 0.6));
+    for (var i = 0; i < beams; i++) {
+      final a = turn * pi * 2 + i * pi * 2 / beams;
+      final path = Path()
+        ..moveTo(c.dx, c.dy)
+        ..lineTo(c.dx + cos(a - 0.1) * r, c.dy + sin(a - 0.1) * r)
+        ..lineTo(c.dx + cos(a + 0.1) * r, c.dy + sin(a + 0.1) * r)
+        ..close();
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SunbeamPainter old) => old.turn != turn;
+}

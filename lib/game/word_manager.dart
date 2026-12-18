@@ -1,0 +1,420 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/spelling_word.dart';
+
+// ─────────────────────────────────────────────────────────────────────
+// The word manager decides WHICH word comes next, and remembers how the
+// player did with each one. It has no graphics in it at all.
+//
+// The main pieces in this file:
+//
+//   AnswerRecord   one answer: which word, right or wrong, what they
+//                  picked, how long it took
+//   WordStats      a word's history: times seen, times wrong, last seen
+//   WordStatsStore where WordStats are saved (on the device, or in memory
+//                  for tests)
+//   WordManager    puts it all together
+// ─────────────────────────────────────────────────────────────────────
+
+/// One answer the player gave during this run.
+class AnswerRecord {
+  const AnswerRecord({
+    required this.word,
+    required this.correct,
+    required this.chosen,
+    required this.timeTaken,
+    required this.answeredAt,
+  });
+
+  /// The word that was being spelled, e.g. "knife".
+  final String word;
+
+  /// Whether they picked the right letters.
+  final bool correct;
+
+  /// The letters they picked, e.g. "gn". Null if they skied past every
+  /// jump (went down a lane with no jump in it).
+  final String? chosen;
+
+  /// From the gapped word appearing to the skier taking off.
+  final Duration timeTaken;
+
+  /// When they answered.
+  final DateTime answeredAt;
+}
+
+/// Everything we remember about one word, across all runs.
+///
+/// This is what gets saved on the device. Later it can drive spaced
+/// repetition (bring words back after growing gaps of time) and a
+/// "trouble words" list.
+class WordStats {
+  WordStats({
+    required this.word,
+    this.timesSeen = 0,
+    this.timesWrong = 0,
+    this.lastSeen,
+    this.lastWrong,
+  });
+
+  final String word;
+
+  /// How many times it has been answered (right or wrong).
+  int timesSeen;
+
+  /// How many of those answers were wrong.
+  int timesWrong;
+
+  /// When it was last answered.
+  DateTime? lastSeen;
+
+  /// When it was last answered wrongly.
+  DateTime? lastWrong;
+
+  int get timesRight => timesSeen - timesWrong;
+
+  // ── Saving and loading ──────────────────────────────────────────
+  // Dates are saved as text like "2026-12-17T10:30:00.000".
+
+  Map<String, dynamic> toJson() => {
+    'word': word,
+    'timesSeen': timesSeen,
+    'timesWrong': timesWrong,
+    'lastSeen': lastSeen?.toIso8601String(),
+    'lastWrong': lastWrong?.toIso8601String(),
+  };
+
+  factory WordStats.fromJson(Map<String, dynamic> json) => WordStats(
+    word: json['word'] as String,
+    timesSeen: json['timesSeen'] as int? ?? 0,
+    timesWrong: json['timesWrong'] as int? ?? 0,
+    lastSeen: DateTime.tryParse(json['lastSeen'] as String? ?? ''),
+    lastWrong: DateTime.tryParse(json['lastWrong'] as String? ?? ''),
+  );
+}
+
+/// Somewhere to keep [WordStats] between runs.
+///
+/// It's an "interface" (a list of methods with no code), so the game
+/// doesn't care where the stats actually go. The app uses
+/// [DeviceWordStatsStore]; tests use [MemoryWordStatsStore].
+abstract interface class WordStatsStore {
+  Future<Map<String, WordStats>> load();
+  Future<void> save(Map<String, WordStats> stats);
+}
+
+/// Saves the stats on the phone or tablet, using the shared_preferences
+/// package (a small key–value store that survives closing the app).
+///
+/// All the stats are turned into one JSON text and saved under one key.
+class DeviceWordStatsStore implements WordStatsStore {
+  /// Bump the "v1" if the saved format ever changes.
+  static const String key = 'word_stats_v1';
+
+  @override
+  Future<Map<String, WordStats>> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final text = prefs.getString(key);
+    if (text == null) return {}; // First time playing.
+    try {
+      final list = jsonDecode(text) as List<dynamic>;
+      final stats = list.map(
+        (e) => WordStats.fromJson(e as Map<String, dynamic>),
+      );
+      return {for (final s in stats) s.word: s};
+    } on FormatException {
+      return {}; // Damaged data: start fresh rather than crash.
+    }
+  }
+
+  @override
+  Future<void> save(Map<String, WordStats> stats) async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = [for (final s in stats.values) s.toJson()];
+    await prefs.setString(key, jsonEncode(list));
+  }
+}
+
+/// Keeps the stats in memory only (forgotten when the app closes).
+/// Handy for tests.
+class MemoryWordStatsStore implements WordStatsStore {
+  Map<String, WordStats> saved = {};
+  int saves = 0;
+
+  @override
+  Future<Map<String, WordStats>> load() async => {
+    for (final e in saved.entries) e.key: WordStats.fromJson(e.value.toJson()),
+  };
+
+  @override
+  Future<void> save(Map<String, WordStats> stats) async {
+    saves++;
+    saved = {
+      for (final e in stats.entries)
+        e.key: WordStats.fromJson(e.value.toJson()),
+    };
+  }
+}
+
+/// Chooses the next word and keeps score of every answer.
+///
+/// How the next word is chosen:
+///  1. A word missed earlier comes back once [retryAfter] other words
+///     have been played, so the player gets another go while it's fresh.
+///  2. Otherwise, the next word from the "queue": every word, the ones
+///     not played for the longest time first (never-played words before
+///     all of them; ties in random order). So every run brings different
+///     words, and over a few runs every word in the list comes up. Each
+///     group of [rampSize] words is then put easiest first, so a course
+///     still warms up gently.
+///  3. If a course needs more words than the list has, the queue runs out
+///     and is refilled: words missed this run first (most-missed first),
+///     then the rest again, in the same order as above.
+///  4. The same word never comes up twice in a row.
+///
+/// How answers are recorded:
+///  - Call [wordShown] when the gapped word appears (starts the timer).
+///  - Call [recordAnswer] when the player jumps.
+///  Every answer goes into [answers] (this run only), and the word's
+///  [WordStats] are updated and saved on the device.
+class WordManager {
+  WordManager(
+    List<SpellingWord> words, {
+    WordStatsStore? store,
+    this.retryAfter = 3,
+    Random? random,
+    DateTime Function()? clock,
+  }) : assert(words.isNotEmpty),
+       _words = List.unmodifiable(words),
+       _store = store ?? MemoryWordStatsStore(),
+       _random = random ?? Random(),
+       _now = clock ?? DateTime.now;
+
+  final List<SpellingWord> _words;
+  final WordStatsStore _store;
+  final Random _random;
+
+  /// Tells the time. Tests can pass a pretend clock.
+  final DateTime Function() _now;
+
+  /// How many other words are played before a missed word comes back.
+  final int retryAfter;
+
+  /// The queue is put easiest first in groups of this many words (the
+  /// shortest course a player can choose).
+  static const int rampSize = 5;
+
+  // ── Choosing words ──────────────────────────────────────────────
+
+  /// Words still to come, in order (the next one is at the front).
+  final List<SpellingWord> _queue = [];
+
+  /// Missed words waiting to come back, with the number [_served] must
+  /// reach before each one is due.
+  final List<({SpellingWord word, int dueAt})> _retries = [];
+
+  /// How many words have been handed out this run.
+  int _served = 0;
+
+  SpellingWord? _last;
+
+  /// The next word to play.
+  SpellingWord next() {
+    final word = _dueRetry() ?? _fromQueue();
+    _served++;
+    _last = word;
+    return word;
+  }
+
+  /// A missed word that's due to come back, if there is one.
+  SpellingWord? _dueRetry() {
+    for (final r in _retries) {
+      // Due, and not the word we just had.
+      if (r.dueAt <= _served && r.word != _last) {
+        _retries.remove(r);
+        return r.word;
+      }
+    }
+    return null;
+  }
+
+  /// The next word from the easiest-first queue.
+  SpellingWord _fromQueue() {
+    for (var tries = 0; tries < 2; tries++) {
+      if (_queue.isEmpty) _refillQueue();
+      // Skip words that are already waiting to come back as a retry, and
+      // the word we just had (if there's any other choice).
+      final i = _queue.indexWhere(
+        (w) => w != _last && !_retries.any((r) => r.word == w),
+      );
+      if (i >= 0) return _queue.removeAt(i);
+      _queue.clear(); // Nothing usable left: refill and try again.
+    }
+    // Only possible with a single word in the whole list.
+    return _words.first;
+  }
+
+  /// Fills the queue with every word.
+  ///
+  /// Least recently played first (never played before all of them), ties
+  /// in random order, then each group of [rampSize] put easiest first.
+  ///
+  /// If this isn't the first fill (the course is longer than the word
+  /// list), words missed this run go first, most-missed first, so the
+  /// player practices the ones they found hard.
+  void _refillQueue() {
+    final missed = _missedThisRun();
+    _queue.addAll(missed);
+
+    final never = DateTime(0);
+    final tieBreak = {for (final w in _words) w: _random.nextDouble()};
+    final rest =
+        [
+          for (final w in _words)
+            if (!missed.contains(w)) w, // (Missed ones are already queued.)
+        ]..sort((a, b) {
+          final lastA = _stats[a.word]?.lastSeen ?? never;
+          final lastB = _stats[b.word]?.lastSeen ?? never;
+          final byLastSeen = lastA.compareTo(lastB);
+          if (byLastSeen != 0) return byLastSeen;
+          return tieBreak[a]!.compareTo(tieBreak[b]!);
+        });
+    for (var i = 0; i < rest.length; i += rampSize) {
+      final group = rest.sublist(i, min(i + rampSize, rest.length));
+      final order = {for (final (n, w) in group.indexed) w: n};
+      group.sort((a, b) {
+        final byDifficulty = a.game.difficulty.compareTo(b.game.difficulty);
+        if (byDifficulty != 0) return byDifficulty;
+        return order[a]!.compareTo(order[b]!);
+      });
+      _queue.addAll(group);
+    }
+  }
+
+  /// Words answered wrongly at least once this run, most mistakes first
+  /// (shown on the results screen).
+  List<SpellingWord> get missedThisRun => _missedThisRun();
+
+  /// Words answered wrongly at least once this run, most mistakes first.
+  /// (Words tied on mistakes keep the order they were first missed in.)
+  List<SpellingWord> _missedThisRun() {
+    final mistakes = <String, int>{};
+    for (final a in _answers) {
+      if (!a.correct) mistakes[a.word] = (mistakes[a.word] ?? 0) + 1;
+    }
+    // A map remembers the order its keys were added: first missed first.
+    final firstMissed = mistakes.keys.toList();
+    final names = [...firstMissed]
+      ..sort((a, b) {
+        final byCount = mistakes[b]!.compareTo(mistakes[a]!);
+        if (byCount != 0) return byCount;
+        return firstMissed.indexOf(a).compareTo(firstMissed.indexOf(b));
+      });
+    return [for (final n in names) _words.firstWhere((w) => w.word == n)];
+  }
+
+  // ── Recording answers ───────────────────────────────────────────
+
+  final List<AnswerRecord> _answers = [];
+
+  /// Every answer given this run, oldest first.
+  List<AnswerRecord> get answers => List.unmodifiable(_answers);
+
+  DateTime? _shownAt;
+
+  /// The gapped word has just appeared: start timing the answer.
+  void wordShown() => _shownAt = _now();
+
+  /// The player answered [word] by picking [chosen] (null = no jump).
+  /// Records the answer, updates the word's stats and saves them.
+  ///
+  /// Returns the record (handy for tests). The saving happens in the
+  /// background (and only after [load]); await [saved] if you need to
+  /// know it's finished.
+  AnswerRecord recordAnswer(SpellingWord word, String? chosen) {
+    final now = _now();
+    final correct = chosen != null && word.game.isCorrect(chosen);
+    final record = AnswerRecord(
+      word: word.word,
+      correct: correct,
+      chosen: chosen,
+      timeTaken: _shownAt == null ? Duration.zero : now.difference(_shownAt!),
+      answeredAt: now,
+    );
+    _answers.add(record);
+    _shownAt = null;
+
+    // Missed it? Bring it back a few words from now.
+    if (!correct) {
+      _retries.add((word: word, dueAt: _served + retryAfter));
+    }
+
+    // Update the word's long-term stats.
+    final stats = _stats.putIfAbsent(
+      word.word,
+      () => WordStats(word: word.word),
+    );
+    stats.timesSeen++;
+    stats.lastSeen = now;
+    if (!correct) {
+      stats.timesWrong++;
+      stats.lastWrong = now;
+    }
+    // Save, unless the old stats haven't been loaded yet: saving now would
+    // overwrite them. (load() saves once it has merged everything.)
+    if (_loaded) saved = _store.save(_stats);
+    return record;
+  }
+
+  // ── Long-term stats ─────────────────────────────────────────────
+
+  Map<String, WordStats> _stats = {};
+  bool _loaded = false;
+
+  /// Finishes when the latest save is done.
+  Future<void> saved = Future.value();
+
+  /// Loads the saved stats from the device. Call once at the start:
+  /// nothing is saved until this has finished. (Words can be played
+  /// before it finishes; their answers are merged in, then saved.)
+  Future<void> load() async {
+    final loaded = await _store.load();
+    // Keep anything recorded while loading, on top of what was saved.
+    for (final s in _stats.values) {
+      final old = loaded[s.word];
+      if (old != null) {
+        s.timesSeen += old.timesSeen;
+        s.timesWrong += old.timesWrong;
+        s.lastSeen ??= old.lastSeen;
+        s.lastWrong ??= old.lastWrong;
+      }
+    }
+    final recordedWhileLoading = _stats.isNotEmpty;
+    _stats = {...loaded, ..._stats};
+    _loaded = true;
+    // If the first words were queued before the history arrived, queue
+    // them again using it (when no word has been handed out yet).
+    if (_served == 0) _queue.clear();
+    if (recordedWhileLoading) saved = _store.save(_stats);
+  }
+
+  /// The saved history for [word], or null if it's never been answered.
+  WordStats? statsFor(String word) => _stats[word];
+
+  /// Words the player finds hard: ever answered wrongly, most mistakes
+  /// first (and most recently missed first when tied).
+  List<WordStats> troubleWords({int? limit}) {
+    final list = _stats.values.where((s) => s.timesWrong > 0).toList()
+      ..sort((a, b) {
+        final byWrong = b.timesWrong.compareTo(a.timesWrong);
+        if (byWrong != 0) return byWrong;
+        return (b.lastWrong ?? DateTime(0)).compareTo(
+          a.lastWrong ?? DateTime(0),
+        );
+      });
+    return limit == null ? list : list.take(limit).toList();
+  }
+}
