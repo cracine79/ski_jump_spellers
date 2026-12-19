@@ -97,8 +97,8 @@ void main() {
       DebugTweaks.wordHoldWrongTenths.value,
       (GameSettings.wordHoldAfterWrong * 10).round() - 5,
     );
-    expect(find.text('2.0s'), findsOneWidget); // Right: 1.5s + 0.5s.
-    expect(find.text('2.5s'), findsOneWidget); // Wrong: 3.0s - 0.5s.
+    expect(find.text('2.5s'), findsOneWidget); // Right: 2.0s + 0.5s.
+    expect(find.text('3.0s'), findsOneWidget); // Wrong: 3.5s - 0.5s.
   });
 
   testWidgets('the debug panel changes the snowflake settings', (tester) async {

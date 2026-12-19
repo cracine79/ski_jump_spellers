@@ -18,8 +18,11 @@ import '../theme.dart';
 ///
 /// After a jump the chosen letters land in the blank, and the word
 /// re-forms to fit them (smoothly widening or narrowing):
-///  - right: the whole word turns green and sparkles
-///  - wrong: the letters turn red and shake, then the right letters pop in
+///  - right: the whole word turns green, sparkles, and grows big
+///  - wrong: the letters bounce off (see [FlyingLetters]) and never go
+///    in, so the wrong spelling is never shown: the empty blank flashes
+///    red and shakes. After the crash the right letters pop in and the
+///    word grows big, just like a right answer.
 ///
 /// It only *reads* the [WordFlow]; it never changes it. It keeps its own
 /// copy of the word it's showing ([shownWord]), taken when the gap first
@@ -36,6 +39,16 @@ class WordSign extends Component with HasGameReference<SkiGame> {
 
   /// 0 = full size, 1 = shrunk out of the way of the jump signs.
   double _shrink = 0;
+
+  /// Seconds since the finished (or corrected) word started growing big,
+  /// or null while it's normal size.
+  double? _bigT;
+
+  /// The most the finished word grows (it's also kept within the screen).
+  static const double bigScale = 1.9;
+
+  /// Seconds the finished word takes to spring up to its big size.
+  static const double bigGrowTime = 0.45;
 
   /// Seconds since [WordFlow.answer] last changed (for its animations).
   double _answerT = 0;
@@ -98,6 +111,7 @@ class WordSign extends Component with HasGameReference<SkiGame> {
       _answerT = 0;
       _gapCells = blankCells;
       _appear = 0;
+      _bigT = null;
     }
     // Follow the answer only while the flow is still on our word.
     if (_showing && identical(word, shownWord)) {
@@ -114,6 +128,7 @@ class WordSign extends Component with HasGameReference<SkiGame> {
       if (opacity == 0) {
         shownWord = null;
         _appear = 0;
+        _bigT = null;
       }
     }
 
@@ -123,9 +138,20 @@ class WordSign extends Component with HasGameReference<SkiGame> {
     }
     _answerT += dt;
 
+    // The finished word, right or corrected, grows big (and stays big
+    // while it fades out).
+    if (_answer == Answer.correct || _answer == Answer.corrected) {
+      _bigT = (_bigT ?? 0) + dt;
+    } else if (shownWord != null && _showing) {
+      _bigT = null;
+    } else if (_bigT != null) {
+      _bigT = _bigT! + dt;
+    }
+
     final guess = _guess;
     final fitTo = switch (_answer) {
-      Answer.none || Answer.flying => blankCells,
+      // Wrong letters never go in: the gap stays an empty blank.
+      Answer.none || Answer.flying || Answer.wrong => blankCells,
       _ =>
         guess == null || guess.isEmpty ? blankCells : guess.length.toDouble(),
     };
@@ -163,6 +189,23 @@ class WordSign extends Component with HasGameReference<SkiGame> {
 
   double get _fontSize => (game.size.x * 0.075).clamp(26.0, 44.0);
 
+  /// How much bigger than normal to draw the word: 1 normally; after a
+  /// right answer or a correction, springing up to [bigScale], but never
+  /// wider than the screen. [letters] is how many letters are around
+  /// the gap.
+  double _bigAmount(int letters) {
+    final t = _bigT;
+    if (t == null) return 1;
+    // The sign's width at normal size (see render), in font sizes.
+    final gapW = _gapCells * 0.74 + max(0.0, _gapCells - 1) * 0.08;
+    // (+ 0.6 for the margins either side of the sign.)
+    final widthPerFont = letters * 0.82 + gapW + 0.9 + 0.6;
+    final fits = game.size.x * 0.97 / (widthPerFont * _fontSize);
+    final most = max(1.0, min(bigScale, fits));
+    final p = _easeOutBack((t / bigGrowTime).clamp(0.0, 1.0));
+    return 1 + (most - 1) * p;
+  }
+
   TextPainter _letter(String char, Color color, double fontSize) {
     if (fontSize != _paintersSize) {
       _painters.clear();
@@ -193,8 +236,9 @@ class WordSign extends Component with HasGameReference<SkiGame> {
       return;
     }
 
-    final fontSize = _fontSize;
     final before = word.game.before, after = word.game.after;
+    final big = _bigAmount(before.length + after.length);
+    final fontSize = _fontSize * big;
     final answer = _answer;
     final guess = _guess;
 
@@ -214,7 +258,12 @@ class WordSign extends Component with HasGameReference<SkiGame> {
     final skier = game.skier;
     final bob = sin(_t * 2.4) * fontSize * 0.06;
     // Pop-in: grow from the tail's tip with a little overshoot.
-    final pop = _easeOutBack(_appear) * (1 - 0.3 * _shrink);
+    // (A big finished word isn't shrunk for the jumps.)
+    final grown = _bigT == null
+        ? 0.0
+        : (_bigT! / bigGrowTime).clamp(0.0, 1.0);
+    final pop =
+        _easeOutBack(_appear) * (1 - 0.3 * _shrink * (1 - grown));
     var bottom = _groundTop - _raise - fontSize * 0.25 + bob;
     // Risen above a trick, but never up into the counters at the top.
     if (_raise > 0) {
@@ -222,11 +271,19 @@ class WordSign extends Component with HasGameReference<SkiGame> {
           game.viewTop + game.hudBottom + 6 + (tail + signH) * max(pop, 0);
       bottom = max(bottom, min(highest, _groundTop - fontSize * 0.25 + bob));
     }
-    final margin = fontSize * 0.3;
-    final cx = skier.x.clamp(
-      signW / 2 + margin,
-      game.size.x - signW / 2 - margin,
+    // Never up into the counters at the top (the big finished word comes
+    // down over the skier instead).
+    bottom = max(
+      bottom,
+      game.viewTop + game.hudBottom + 6 + (tail + signH) * max(pop, 0),
     );
+    final margin = fontSize * 0.3;
+    final leftmost = signW / 2 + margin;
+    final rightmost = game.size.x - signW / 2 - margin;
+    // (Too wide to keep clear of both edges: centre it.)
+    final cx = leftmost <= rightmost
+        ? skier.x.clamp(leftmost, rightmost)
+        : game.size.x / 2;
     final panel = Rect.fromLTWH(
       cx - signW / 2,
       bottom - tail - signH,
@@ -254,9 +311,10 @@ class WordSign extends Component with HasGameReference<SkiGame> {
     ).shift(Offset(0, -game.viewTop));
     gapFontSize = fontSize * pop;
 
-    // A wrong answer shakes, quickly settling.
+    // A wrong answer shakes hard as the letters bounce off, quickly
+    // settling.
     final shake = answer == Answer.wrong
-        ? sin(_answerT * 45) * fontSize * 0.14 * max(0, 1 - _answerT / 0.6)
+        ? sin(_answerT * 45) * fontSize * 0.2 * max(0, 1 - _answerT / 0.7)
         : 0.0;
 
     canvas.save();
@@ -272,7 +330,9 @@ class WordSign extends Component with HasGameReference<SkiGame> {
     _paintPanel(canvas, panel, skier.x, bottom, tail, fontSize);
 
     // The letters around the gap.
-    final wordColor = answer == Answer.correct ? Palette.pineDark : Palette.ink;
+    final wordColor = answer == Answer.correct || answer == Answer.corrected
+        ? Palette.pineDark
+        : Palette.ink;
     for (var i = 0; i < before.length; i++) {
       final slot = Rect.fromLTWH(left + i * (cell + gap), top, cell, boxH);
       _paintLetter(canvas, before[i], wordColor, slot, fontSize, 1);
@@ -301,10 +361,9 @@ class WordSign extends Component with HasGameReference<SkiGame> {
       case Answer.none || Answer.flying:
         _paintBlank(canvas, gapRect, fontSize, glow);
       case Answer.wrong:
-        _paintBlank(canvas, gapRect, fontSize, 1, wrong: true);
-        for (var k = 0; k < shown.length; k++) {
-          _paintLetter(canvas, shown[k], Palette.red, slotFor(k), fontSize, 1);
-        }
+        // The letters bounced off: just the blank, flashing red.
+        final flash = 0.5 + 0.5 * cos(_answerT * 14);
+        _paintBlank(canvas, gapRect, fontSize, flash, wrong: true);
       case Answer.correct:
         for (var k = 0; k < shown.length; k++) {
           _paintLetter(

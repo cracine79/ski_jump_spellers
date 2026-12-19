@@ -85,11 +85,11 @@ abstract final class GameSettings {
 
   /// Seconds the finished word stays on its sign after a right answer
   /// (counted from touchdown), before it fades out.
-  static const double wordHoldAfterCorrect = 1.5;
+  static const double wordHoldAfterCorrect = 2.0;
 
   /// Seconds the corrected word stays on its sign after a wrong answer,
   /// with the right letters in green. The word is said once meanwhile.
-  static const double wordHoldAfterWrong = 3.0;
+  static const double wordHoldAfterWrong = 3.5;
 
   /// Seconds for the word sign to fade out.
   static const double wordFadeOut = 0.45;

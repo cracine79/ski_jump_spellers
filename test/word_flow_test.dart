@@ -150,8 +150,8 @@ void main() {
       words: sampleWords,
     );
     addTearDown(plain.dispose);
-    expect(plain.correctHold, const Duration(milliseconds: 1500));
-    expect(plain.wrongHold, const Duration(seconds: 3));
+    expect(plain.correctHold, const Duration(seconds: 2));
+    expect(plain.wrongHold, const Duration(milliseconds: 3500));
   });
 
   test('stop() silences the voice and cancels the sequence', () async {

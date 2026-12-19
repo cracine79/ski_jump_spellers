@@ -12,17 +12,22 @@ import 'package:ski_jump_spellers/game/ski_game.dart';
 import 'package:ski_jump_spellers/logic/reaction.dart';
 import 'package:ski_jump_spellers/logic/run_stats.dart';
 import 'package:ski_jump_spellers/logic/word_flow.dart';
+import 'package:ski_jump_spellers/models/spelling_word.dart';
 import 'package:ski_jump_spellers/services/sound_effects.dart';
 
 import 'fakes.dart';
 
 /// Starts a game with a silent voice and returns it once the jumps are on
 /// their way.
-Future<SkiGame> _gameWithJumps(WidgetTester tester, {RunStats? stats}) async {
+Future<SkiGame> _gameWithJumps(
+  WidgetTester tester, {
+  RunStats? stats,
+  List<SpellingWord>? words,
+}) async {
   final flow = WordFlow(
     speaker: FakeSpeaker(),
     sounds: FakeSounds(),
-    words: sampleWords,
+    words: words ?? sampleWords,
     bannerLead: Duration.zero,
     pauseBeforeSentence: Duration.zero,
   );
@@ -290,6 +295,52 @@ void main() {
     await tester.pump(const Duration(seconds: 8));
   });
 
+  testWidgets(
+    'wrong, on a phone: the corrected long word is drawn big for its whole hold',
+    (tester) async {
+      // The iPhone 18 Pro's screen, and only the longest words.
+      tester.view.physicalSize = const Size(402 * 3, 874 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final longest = sampleWords.where((w) => w.word.length >= 8).toList();
+      final game = await _gameWithJumps(tester, words: longest);
+      final flow = game.wordFlow!;
+      final wrong = game.jumps.round!.options.firstWhere((o) => !o.isCorrect);
+      final sign = game.wordSign!;
+
+      var t = 0.0;
+      double? corrected, fading;
+      double widest = 0;
+      await _until(
+        tester,
+        game,
+        () => fading != null,
+        maxFrames: 60 * 30,
+        eachFrame: () {
+          t += 1 / 60;
+          if (game.jumps.canSteer) game.skier.lane = wrong.lane;
+          if (sign.shownAnswer != Answer.corrected) return;
+          if (sign.opacity == 1) {
+            corrected ??= t;
+            // Drawn every frame, and on screen.
+            final drawn = sign.drawnRect;
+            expect(drawn, isNotNull, reason: 'corrected word not drawn');
+            expect(drawn!.left, greaterThanOrEqualTo(0));
+            expect(drawn.right, lessThanOrEqualTo(402));
+            widest = widest > drawn.width ? widest : drawn.width;
+          } else if (corrected != null) {
+            fading = t;
+          }
+        },
+      );
+      // Up for the whole hold (3.5s), and big: most of the screen.
+      expect(fading! - corrected!, greaterThan(flow.wrongHold.inSeconds));
+      expect(widest, greaterThan(402 * 0.7));
+      await tester.pumpWidget(const SizedBox()); // Close the game.
+      flow.stop();
+      await tester.pump(const Duration(seconds: 8));
+    },
+  );
   testWidgets('floating letters are on screen as soon as the jumps are sent', (
     tester,
   ) async {

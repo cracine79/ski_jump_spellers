@@ -8,7 +8,8 @@ import '../ski_game.dart';
 import '../theme.dart';
 
 /// Chunky text that pops up, floats upward and fades: "+150", or a
-/// trick's name in big bouncy letters ("360 TAIL GRAB!").
+/// trick's name in bouncy letters ("360 TAIL GRAB!"). Kept smaller than
+/// the word sign, and drawn behind it: the spelling word is the star.
 class PopupText extends Component with HasGameReference<SkiGame> {
   PopupText(
     this.text, {
@@ -16,7 +17,7 @@ class PopupText extends Component with HasGameReference<SkiGame> {
     this.color = Palette.yellow,
     this.big = false,
     this.bouncy = false,
-  }) : super(priority: 18);
+  }) : super(priority: 14); // Behind the word sign (15).
 
   final String text;
   final Offset at;
@@ -41,7 +42,7 @@ class PopupText extends Component with HasGameReference<SkiGame> {
 
   @override
   void render(Canvas canvas) {
-    final size = bouncy ? 44.0 : (big ? 40.0 : 34.0);
+    final size = bouncy ? 28.0 : (big ? 27.0 : 24.0);
     _fill ??= _painter(size, outline: false);
     _outline ??= _painter(size, outline: true);
 

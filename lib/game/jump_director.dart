@@ -311,6 +311,7 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
           from: spot.center,
           fromFontSize: spot.fontSize,
           duration: letterFlight,
+          bounceOff: !correct,
         ),
       );
     }
@@ -508,6 +509,8 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
     final skier = game.skier;
     final trick = _trick;
     if (!(chosen?.isCorrect ?? false) || trick == null) {
+      // Wrong letters bonk off the word (see FlyingLetters).
+      if (chosen != null) game.wordFlow?.sounds.bonk();
       skier.flail();
       return;
     }
