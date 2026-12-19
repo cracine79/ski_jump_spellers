@@ -5,10 +5,12 @@ import '../game/theme.dart';
 import '../logic/app_settings.dart';
 import '../services/voices.dart';
 import 'voice_screen.dart';
+import 'word_lists_screen.dart';
+import '../logic/word_lists.dart';
 import 'widgets/storybook.dart';
 
-/// The player's settings: sound effects and music on or off, the reading
-/// voice, and words per course.
+/// The player's settings: spelling lists (for grown-ups), sound effects
+/// and music on or off, the reading voice, and words per course.
 /// Changes are saved on the device straight away (see [AppSettings]).
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -56,6 +58,38 @@ class SettingsScreen extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   children: [
+                    // For grown-ups: a sum to answer first.
+                    ListenableBuilder(
+                      listenable: Listenable.merge([
+                        WordLists.lists,
+                        WordLists.activeId,
+                      ]),
+                      builder: (context, _) => _Card(
+                        icon: Icons.menu_book_rounded,
+                        title: 'Spelling lists',
+                        subtitle:
+                            'For grown-ups: add this week\'s words. '
+                            'Playing: ${WordLists.active?.name ?? 'built-in words'}.',
+                        trailing: const Padding(
+                          padding: EdgeInsets.only(right: 8),
+                          child: Icon(
+                            Icons.lock_rounded,
+                            color: Palette.ink,
+                            size: 28,
+                          ),
+                        ),
+                        onTap: () async {
+                          if (!await showParentGate(context)) return;
+                          if (!context.mounted) return;
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const WordListsScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                     _Card(
                       icon: Icons.volume_up_rounded,
                       title: 'Sound effects',

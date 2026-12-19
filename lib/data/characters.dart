@@ -69,9 +69,8 @@ const List<SkiCharacter> characters = [
       'assets/Homepage/title/ruby_wave_2.png',
     ],
   ),
-  // The animals, unlocked with stars. Penny has all her art; Benny only
-  // his waving pictures so far (he can be picked once his sprite sheet is
-  // made); Maple and the Yeti show emoji until theirs is drawn.
+  // The animals, unlocked with stars. Penny and Benny have all their art;
+  // Maple and the Yeti show emoji until theirs is drawn.
   SkiCharacter(
     id: 'penny',
     name: 'Penny',
@@ -90,6 +89,7 @@ const List<SkiCharacter> characters = [
     name: 'Benny',
     starsNeeded: 15,
     emoji: '🐻‍❄️',
+    artFolder: 'assets/characters/Benny/',
     waveFrames: [
       'assets/Homepage/title/benny_wave_1.png',
       'assets/Homepage/title/benny_wave_2.png',

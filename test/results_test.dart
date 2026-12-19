@@ -296,6 +296,7 @@ void main() {
     for (final folder in [
       'assets/characters/girl_skier/',
       'assets/characters/Penny/',
+      'assets/characters/Benny/',
     ]) {
       final other = SkierSheet.loadedFor(folder)!;
       expect(other.animations.keys, zack.animations.keys);

@@ -8,6 +8,7 @@ import 'debug_panel.dart';
 import 'game_screen.dart';
 import 'settings_screen.dart';
 import 'start_layout.dart';
+import 'widgets/my_words.dart';
 import 'widgets/start_widgets.dart';
 import 'widgets/glossy_button.dart';
 
@@ -134,50 +135,72 @@ class StartScreen extends StatelessWidget {
                   child: SizedBox(
                     width: (w * 0.84).clamp(0.0, small * 7),
                     // Redrawn when sound effects or music are turned on
-                    // or off.
-                    child: ListenableBuilder(
-                      listenable: Listenable.merge([
-                        AppSettings.soundOn,
-                        AppSettings.musicOn,
-                      ]),
-                      builder: (context, _) => Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          _smallButton(
-                            icon: Icons.face_rounded,
-                            label: 'Characters',
-                            colors: LogoColors.purple,
-                            size: small,
-                            labelSize: labelSize,
-                            onPressed: () =>
-                                _open(context, const CharactersScreen()),
-                          ),
-                          _smallButton(
-                            icon: Icons.settings_rounded,
-                            label: 'Settings',
-                            colors: LogoColors.blue,
-                            size: small,
-                            labelSize: labelSize,
-                            onPressed: () =>
-                                _open(context, const SettingsScreen()),
-                          ),
-                          _smallButton(
-                            icon: AppSettings.anySoundOn
-                                ? Icons.volume_up_rounded
-                                : Icons.volume_off_rounded,
-                            label: AppSettings.anySoundOn
-                                ? 'Sound on'
-                                : 'Sound off',
-                            colors: AppSettings.anySoundOn
-                                ? LogoColors.green
-                                : LogoColors.grey,
-                            size: small,
-                            labelSize: labelSize,
-                            onPressed: () => AppSettings.setAllSound(
-                              !AppSettings.anySoundOn,
+                    // or off, and when the spelling list's progress
+                    // changes (My Words is only there with a list).
+                    child: ListProgressLoader(
+                      builder: (context, progress) => ListenableBuilder(
+                        listenable: Listenable.merge([
+                          AppSettings.soundOn,
+                          AppSettings.musicOn,
+                        ]),
+                        builder: (context, _) => Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          // Labels in a line, whatever each button's size.
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _smallButton(
+                              icon: Icons.face_rounded,
+                              label: 'Characters',
+                              colors: LogoColors.purple,
+                              size: small,
+                              labelSize: labelSize,
+                              onPressed: () =>
+                                  _open(context, const CharactersScreen()),
                             ),
-                          ),
-                        ],
+                            _smallButton(
+                              icon: Icons.settings_rounded,
+                              label: 'Settings',
+                              colors: LogoColors.blue,
+                              size: small,
+                              labelSize: labelSize,
+                              onPressed: () =>
+                                  _open(context, const SettingsScreen()),
+                            ),
+                            if (progress != null)
+                              _labelled(
+                                label: 'My Words',
+                                labelSize: labelSize,
+                                button: MyWordsButton(
+                                  progress: progress,
+                                  // A little bigger: its ring goes round
+                                  // the outside.
+                                  size: small * 1.12,
+                                  onPressed: () => showMyWords(
+                                    context,
+                                    statsStore: null,
+                                    onPractice: () =>
+                                        _open(context, const GameScreen()),
+                                  ),
+                                ),
+                              ),
+                            _smallButton(
+                              icon: AppSettings.anySoundOn
+                                  ? Icons.volume_up_rounded
+                                  : Icons.volume_off_rounded,
+                              label: AppSettings.anySoundOn
+                                  ? 'Sound on'
+                                  : 'Sound off',
+                              colors: AppSettings.anySoundOn
+                                  ? LogoColors.green
+                                  : LogoColors.grey,
+                              size: small,
+                              labelSize: labelSize,
+                              onPressed: () => AppSettings.setAllSound(
+                                !AppSettings.anySoundOn,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -251,17 +274,31 @@ class StartScreen extends StatelessWidget {
     required double labelSize,
     required VoidCallback onPressed,
   }) {
+    return _labelled(
+      label: label,
+      labelSize: labelSize,
+      button: GlossyRoundButton(
+        icon: icon,
+        label: label,
+        colors: colors,
+        size: size,
+        onPressed: onPressed,
+      ),
+    );
+  }
+
+  /// [button] with [label] written underneath, taking its share of the
+  /// row.
+  Widget _labelled({
+    required String label,
+    required double labelSize,
+    required Widget button,
+  }) {
     return Expanded(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GlossyRoundButton(
-            icon: icon,
-            label: label,
-            colors: colors,
-            size: size,
-            onPressed: onPressed,
-          ),
+          button,
           const SizedBox(height: 2),
           // Shrinks to fit its share of the row, if it ever has to (big
           // accessibility text, or a very narrow screen).

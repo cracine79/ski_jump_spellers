@@ -127,8 +127,7 @@ class FlyingLetters extends Component with HasGameReference<SkiGame> {
     final life = (t / tumbleTime).clamp(0.0, 1.0);
     final u = _bonkFont * 9; // Speed, in letter sizes a second.
     final at =
-        _bonkAt! +
-        Offset(_side * u * 0.9 * t, -u * 1.1 * t + u * 5.5 * t * t);
+        _bonkAt! + Offset(_side * u * 0.9 * t, -u * 1.1 * t + u * 5.5 * t * t);
     // A quick squash on impact, then normal size, shrinking as it goes.
     final squash = t < 0.06 ? 1 - 0.35 * sin(t / 0.06 * pi) : 1.0;
     final scale = _bonkFont / 64 * (1 - 0.3 * life);

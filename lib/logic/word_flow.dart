@@ -191,10 +191,11 @@ class WordFlow extends ChangeNotifier {
     _banner = null;
     notifyListeners();
 
-    // 2nd time: inside the sentence. Never a 3rd.
+    // 2nd time: inside the sentence (or on its own, for a word from a
+    // typed-in list with no sentence). Never a 3rd.
     await Future<void>.delayed(pauseBeforeSentence);
     if (run != _run) return;
-    await speaker.speak(word.sentence, emphasize: word.word);
+    await speaker.speak(sentenceFor(word), emphasize: word.word);
     if (run != _run) return;
 
     // SHOW GAP: only now, with the voice finished, does the word appear,
@@ -223,10 +224,16 @@ class WordFlow extends ChangeNotifier {
     if (run != _run) return;
     await speaker.speak(word.word, emphasize: word.word);
     if (run != _run) return;
+    if (word.sentence.trim().isEmpty) return; // (The word was just said.)
     await Future<void>.delayed(pauseBeforeSentence);
     if (run != _run) return;
     await speaker.speak(word.sentence, emphasize: word.word);
   }
+
+  /// What's said after the hype line: the word's sentence, or the word on
+  /// its own if it has no sentence.
+  static String sentenceFor(SpellingWord word) =>
+      word.sentence.trim().isEmpty ? word.word : word.sentence;
 
   /// The player jumped on the jump with [letters] (null = a lane with no
   /// jump). The letters start flying toward the gap.

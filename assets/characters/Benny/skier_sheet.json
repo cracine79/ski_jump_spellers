@@ -1,0 +1,1507 @@
+{
+  "image": "skier_sheet.png",
+  "size": {
+    "w": 2752,
+    "h": 3053
+  },
+  "helmetWidth": 89.8,
+  "notes": "Made by tools/build_skier_sheet.py. x, y, w, h: where the frame's pixels are on the sheet. Every frame belongs on a canvas of size canvas.w x canvas.h (the same for all body frames), with its pixels drawn at offset. anchor is the point to position the frame by, on that canvas: the bottom of the skis for ground poses, the middle of the body for airborne poses, the centre for portraits. anchorFraction is the anchor as a fraction of the canvas size.",
+  "frames": {
+    "glide_cycle_1": {
+      "x": 0,
+      "y": 0,
+      "w": 273,
+      "h": 406,
+      "offset": {
+        "x": 214,
+        "y": 234
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "glide_cycle_2": {
+      "x": 275,
+      "y": 0,
+      "w": 246,
+      "h": 405,
+      "offset": {
+        "x": 176,
+        "y": 238
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "glide_cycle_3": {
+      "x": 523,
+      "y": 0,
+      "w": 268,
+      "h": 402,
+      "offset": {
+        "x": 112,
+        "y": 237
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "turn_left_1": {
+      "x": 793,
+      "y": 0,
+      "w": 356,
+      "h": 393,
+      "offset": {
+        "x": 59,
+        "y": 232
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "turn_right_1": {
+      "x": 1151,
+      "y": 0,
+      "w": 410,
+      "h": 441,
+      "offset": {
+        "x": 184,
+        "y": 182
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "crouch_1": {
+      "x": 1563,
+      "y": 0,
+      "w": 358,
+      "h": 394,
+      "offset": {
+        "x": 114,
+        "y": 285
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "crouch_2": {
+      "x": 1923,
+      "y": 0,
+      "w": 364,
+      "h": 348,
+      "offset": {
+        "x": 106,
+        "y": 330
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "crouch_3": {
+      "x": 2289,
+      "y": 0,
+      "w": 350,
+      "h": 409,
+      "offset": {
+        "x": 105,
+        "y": 281
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "landing_1": {
+      "x": 0,
+      "y": 443,
+      "w": 358,
+      "h": 393,
+      "offset": {
+        "x": 112,
+        "y": 241
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "landing_2": {
+      "x": 360,
+      "y": 443,
+      "w": 419,
+      "h": 338,
+      "offset": {
+        "x": 90,
+        "y": 308
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "landing_3": {
+      "x": 781,
+      "y": 443,
+      "w": 375,
+      "h": 399,
+      "offset": {
+        "x": 83,
+        "y": 237
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "fist_pump_1": {
+      "x": 1158,
+      "y": 443,
+      "w": 313,
+      "h": 416,
+      "offset": {
+        "x": 128,
+        "y": 220
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "fist_pump_2": {
+      "x": 1473,
+      "y": 443,
+      "w": 342,
+      "h": 428,
+      "offset": {
+        "x": 115,
+        "y": 208
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "fist_pump_3": {
+      "x": 1817,
+      "y": 443,
+      "w": 315,
+      "h": 416,
+      "offset": {
+        "x": 121,
+        "y": 219
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "stumble_1": {
+      "x": 2134,
+      "y": 443,
+      "w": 265,
+      "h": 405,
+      "offset": {
+        "x": 117,
+        "y": 224
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "stumble_2": {
+      "x": 2401,
+      "y": 443,
+      "w": 321,
+      "h": 396,
+      "offset": {
+        "x": 89,
+        "y": 232
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "stumble_3": {
+      "x": 0,
+      "y": 873,
+      "w": 407,
+      "h": 409,
+      "offset": {
+        "x": 67,
+        "y": 219
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "stumble_4": {
+      "x": 409,
+      "y": 873,
+      "w": 290,
+      "h": 403,
+      "offset": {
+        "x": 114,
+        "y": 225
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "finish_stop_1": {
+      "x": 701,
+      "y": 873,
+      "w": 365,
+      "h": 370,
+      "offset": {
+        "x": 32,
+        "y": 270
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "finish_stop_2": {
+      "x": 1068,
+      "y": 873,
+      "w": 351,
+      "h": 376,
+      "offset": {
+        "x": 31,
+        "y": 270
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "finish_stop_3": {
+      "x": 1421,
+      "y": 873,
+      "w": 306,
+      "h": 408,
+      "offset": {
+        "x": 99,
+        "y": 229
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "finish_stop_4": {
+      "x": 1729,
+      "y": 873,
+      "w": 339,
+      "h": 439,
+      "offset": {
+        "x": 92,
+        "y": 198
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground"
+    },
+    "wipeout_1": {
+      "x": 2070,
+      "y": 873,
+      "w": 453,
+      "h": 434,
+      "offset": {
+        "x": 109,
+        "y": 184
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground_low"
+    },
+    "wipeout_2": {
+      "x": 0,
+      "y": 1314,
+      "w": 308,
+      "h": 420,
+      "offset": {
+        "x": 142,
+        "y": 198
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground_low"
+    },
+    "wipeout_3": {
+      "x": 310,
+      "y": 1314,
+      "w": 404,
+      "h": 391,
+      "offset": {
+        "x": 56,
+        "y": 227
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground_low"
+    },
+    "wipeout_4": {
+      "x": 716,
+      "y": 1314,
+      "w": 392,
+      "h": 330,
+      "offset": {
+        "x": 67,
+        "y": 288
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground_low"
+    },
+    "wipeout_5": {
+      "x": 1110,
+      "y": 1314,
+      "w": 356,
+      "h": 386,
+      "offset": {
+        "x": 118,
+        "y": 232
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground_low"
+    },
+    "wipeout_6": {
+      "x": 1468,
+      "y": 1314,
+      "w": 305,
+      "h": 450,
+      "offset": {
+        "x": 158,
+        "y": 168
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 618
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.8905
+      },
+      "kind": "ground_low"
+    },
+    "spin360_1": {
+      "x": 1775,
+      "y": 1314,
+      "w": 139,
+      "h": 295,
+      "offset": {
+        "x": 214,
+        "y": 173
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "spin360_2": {
+      "x": 1916,
+      "y": 1314,
+      "w": 163,
+      "h": 286,
+      "offset": {
+        "x": 207,
+        "y": 183
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "spin360_3": {
+      "x": 2081,
+      "y": 1314,
+      "w": 165,
+      "h": 286,
+      "offset": {
+        "x": 215,
+        "y": 175
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "spin360_4": {
+      "x": 2248,
+      "y": 1314,
+      "w": 163,
+      "h": 287,
+      "offset": {
+        "x": 219,
+        "y": 172
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "spin360_5": {
+      "x": 2413,
+      "y": 1314,
+      "w": 134,
+      "h": 299,
+      "offset": {
+        "x": 232,
+        "y": 165
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "spin360_6": {
+      "x": 2549,
+      "y": 1314,
+      "w": 161,
+      "h": 287,
+      "offset": {
+        "x": 219,
+        "y": 173
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "spin360_7": {
+      "x": 0,
+      "y": 1766,
+      "w": 159,
+      "h": 282,
+      "offset": {
+        "x": 224,
+        "y": 180
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "spin360_8": {
+      "x": 161,
+      "y": 1766,
+      "w": 147,
+      "h": 293,
+      "offset": {
+        "x": 240,
+        "y": 179
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "backflip_1": {
+      "x": 310,
+      "y": 1766,
+      "w": 315,
+      "h": 449,
+      "offset": {
+        "x": 123,
+        "y": 98
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "backflip_2": {
+      "x": 627,
+      "y": 1766,
+      "w": 237,
+      "h": 388,
+      "offset": {
+        "x": 178,
+        "y": 102
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "backflip_3": {
+      "x": 866,
+      "y": 1766,
+      "w": 321,
+      "h": 241,
+      "offset": {
+        "x": 157,
+        "y": 217
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "backflip_4": {
+      "x": 1189,
+      "y": 1766,
+      "w": 205,
+      "h": 487,
+      "offset": {
+        "x": 181,
+        "y": 203
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "backflip_5": {
+      "x": 1396,
+      "y": 1766,
+      "w": 271,
+      "h": 345,
+      "offset": {
+        "x": 178,
+        "y": 252
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "backflip_6": {
+      "x": 1669,
+      "y": 1766,
+      "w": 313,
+      "h": 390,
+      "offset": {
+        "x": 135,
+        "y": 115
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "backflip_7": {
+      "x": 1984,
+      "y": 1766,
+      "w": 263,
+      "h": 399,
+      "offset": {
+        "x": 153,
+        "y": 117
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "backflip_8": {
+      "x": 2249,
+      "y": 1766,
+      "w": 271,
+      "h": 416,
+      "offset": {
+        "x": 166,
+        "y": 94
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "tail_grab_1": {
+      "x": 2522,
+      "y": 1766,
+      "w": 228,
+      "h": 365,
+      "offset": {
+        "x": 184,
+        "y": 180
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "tail_grab_2": {
+      "x": 0,
+      "y": 2255,
+      "w": 237,
+      "h": 335,
+      "offset": {
+        "x": 176,
+        "y": 178
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "tail_grab_3": {
+      "x": 239,
+      "y": 2255,
+      "w": 233,
+      "h": 362,
+      "offset": {
+        "x": 184,
+        "y": 146
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "tail_grab_4": {
+      "x": 474,
+      "y": 2255,
+      "w": 272,
+      "h": 380,
+      "offset": {
+        "x": 142,
+        "y": 177
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "spread_eagle_1": {
+      "x": 748,
+      "y": 2255,
+      "w": 227,
+      "h": 348,
+      "offset": {
+        "x": 183,
+        "y": 199
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "spread_eagle_2": {
+      "x": 977,
+      "y": 2255,
+      "w": 284,
+      "h": 352,
+      "offset": {
+        "x": 167,
+        "y": 142
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "spread_eagle_3": {
+      "x": 1263,
+      "y": 2255,
+      "w": 340,
+      "h": 373,
+      "offset": {
+        "x": 127,
+        "y": 141
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "spread_eagle_4": {
+      "x": 1605,
+      "y": 2255,
+      "w": 225,
+      "h": 347,
+      "offset": {
+        "x": 187,
+        "y": 199
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "iron_cross_1": {
+      "x": 1832,
+      "y": 2255,
+      "w": 291,
+      "h": 388,
+      "offset": {
+        "x": 152,
+        "y": 179
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "iron_cross_2": {
+      "x": 2125,
+      "y": 2255,
+      "w": 302,
+      "h": 368,
+      "offset": {
+        "x": 148,
+        "y": 187
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "iron_cross_3": {
+      "x": 2429,
+      "y": 2255,
+      "w": 323,
+      "h": 358,
+      "offset": {
+        "x": 131,
+        "y": 203
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "iron_cross_4": {
+      "x": 0,
+      "y": 2645,
+      "w": 276,
+      "h": 408,
+      "offset": {
+        "x": 160,
+        "y": 163
+      },
+      "canvas": {
+        "w": 598,
+        "h": 694
+      },
+      "anchor": {
+        "x": 299,
+        "y": 347
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "air"
+    },
+    "portraits_1": {
+      "x": 278,
+      "y": 2645,
+      "w": 177,
+      "h": 224,
+      "offset": {
+        "x": 39,
+        "y": 28
+      },
+      "canvas": {
+        "w": 256,
+        "h": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 128
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "portrait"
+    },
+    "portraits_2": {
+      "x": 457,
+      "y": 2645,
+      "w": 182,
+      "h": 223,
+      "offset": {
+        "x": 37,
+        "y": 29
+      },
+      "canvas": {
+        "w": 256,
+        "h": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 128
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "portrait"
+    },
+    "portraits_3": {
+      "x": 641,
+      "y": 2645,
+      "w": 189,
+      "h": 248,
+      "offset": {
+        "x": 33,
+        "y": 4
+      },
+      "canvas": {
+        "w": 256,
+        "h": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 128
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "portrait"
+    },
+    "portraits_4": {
+      "x": 832,
+      "y": 2645,
+      "w": 187,
+      "h": 238,
+      "offset": {
+        "x": 34,
+        "y": 14
+      },
+      "canvas": {
+        "w": 256,
+        "h": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 128
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "portrait"
+    },
+    "portraits_5": {
+      "x": 1021,
+      "y": 2645,
+      "w": 220,
+      "h": 224,
+      "offset": {
+        "x": 18,
+        "y": 28
+      },
+      "canvas": {
+        "w": 256,
+        "h": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 128
+      },
+      "anchorFraction": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "kind": "portrait"
+    }
+  },
+  "animations": {
+    "glide_cycle": [
+      "glide_cycle_1",
+      "glide_cycle_2",
+      "glide_cycle_3"
+    ],
+    "turn_left": [
+      "turn_left_1"
+    ],
+    "turn_right": [
+      "turn_right_1"
+    ],
+    "crouch": [
+      "crouch_1",
+      "crouch_2",
+      "crouch_3"
+    ],
+    "landing": [
+      "landing_1",
+      "landing_2",
+      "landing_3"
+    ],
+    "fist_pump": [
+      "fist_pump_1",
+      "fist_pump_2",
+      "fist_pump_3"
+    ],
+    "stumble": [
+      "stumble_1",
+      "stumble_2",
+      "stumble_3",
+      "stumble_4"
+    ],
+    "finish_stop": [
+      "finish_stop_1",
+      "finish_stop_2",
+      "finish_stop_3",
+      "finish_stop_4"
+    ],
+    "wipeout": [
+      "wipeout_1",
+      "wipeout_2",
+      "wipeout_3",
+      "wipeout_4",
+      "wipeout_5",
+      "wipeout_6"
+    ],
+    "spin360": [
+      "spin360_1",
+      "spin360_2",
+      "spin360_3",
+      "spin360_4",
+      "spin360_5",
+      "spin360_6",
+      "spin360_7",
+      "spin360_8"
+    ],
+    "backflip": [
+      "backflip_1",
+      "backflip_2",
+      "backflip_3",
+      "backflip_4",
+      "backflip_5",
+      "backflip_6",
+      "backflip_7",
+      "backflip_8"
+    ],
+    "tail_grab": [
+      "tail_grab_1",
+      "tail_grab_2",
+      "tail_grab_3",
+      "tail_grab_4"
+    ],
+    "spread_eagle": [
+      "spread_eagle_1",
+      "spread_eagle_2",
+      "spread_eagle_3",
+      "spread_eagle_4"
+    ],
+    "iron_cross": [
+      "iron_cross_1",
+      "iron_cross_2",
+      "iron_cross_3",
+      "iron_cross_4"
+    ],
+    "portraits": [
+      "portraits_1",
+      "portraits_2",
+      "portraits_3",
+      "portraits_4",
+      "portraits_5"
+    ]
+  }
+}

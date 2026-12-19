@@ -58,6 +58,8 @@ class WordStats {
     this.timesWrong = 0,
     this.lastSeen,
     this.lastWrong,
+    this.streak = 0,
+    this.streakRun,
   });
 
   final String word;
@@ -76,6 +78,20 @@ class WordStats {
 
   int get timesRight => timesSeen - timesWrong;
 
+  /// Runs in a row with the word right (only its first right answer in a
+  /// run counts). A wrong answer starts it again from 0.
+  int streak;
+
+  /// The run whose right answer was last counted in [streak] (see
+  /// [WordManager.runId]), or null.
+  int? streakRun;
+
+  /// How many runs in a row it takes to master a word.
+  static const int masteredAfter = 2;
+
+  /// Right in [masteredAfter] runs in a row: the player knows this word.
+  bool get mastered => streak >= masteredAfter;
+
   // ── Saving and loading ──────────────────────────────────────────
   // Dates are saved as text like "2026-12-17T10:30:00.000".
 
@@ -85,6 +101,8 @@ class WordStats {
     'timesWrong': timesWrong,
     'lastSeen': lastSeen?.toIso8601String(),
     'lastWrong': lastWrong?.toIso8601String(),
+    'streak': streak,
+    'streakRun': streakRun,
   };
 
   factory WordStats.fromJson(Map<String, dynamic> json) => WordStats(
@@ -93,6 +111,8 @@ class WordStats {
     timesWrong: json['timesWrong'] as int? ?? 0,
     lastSeen: DateTime.tryParse(json['lastSeen'] as String? ?? ''),
     lastWrong: DateTime.tryParse(json['lastWrong'] as String? ?? ''),
+    streak: json['streak'] as int? ?? 0,
+    streakRun: json['streakRun'] as int?,
   );
 }
 
@@ -165,8 +185,9 @@ class MemoryWordStatsStore implements WordStatsStore {
 ///  1. A word missed earlier comes back once [retryAfter] other words
 ///     have been played, so the player gets another go while it's fresh.
 ///  2. Otherwise, the next word from the "queue": every word, the ones
-///     not played for the longest time first (never-played words before
-///     all of them; ties in random order). So every run brings different
+///     not yet mastered first (see [WordStats.mastered]), then the ones
+///     not played for the longest time (never-played words before all of
+///     them; ties in random order). So every run brings different
 ///     words, and over a few runs every word in the list comes up. Each
 ///     group of [rampSize] words is then put easiest first, so a course
 ///     still warms up gently.
@@ -191,7 +212,12 @@ class WordManager {
        _words = List.unmodifiable(words),
        _store = store ?? MemoryWordStatsStore(),
        _random = random ?? Random(),
-       _now = clock ?? DateTime.now;
+       _now = clock ?? DateTime.now {
+    runId = _now().microsecondsSinceEpoch;
+  }
+
+  /// Tells this run apart from every other (for [WordStats.streak]).
+  late final int runId;
 
   final List<SpellingWord> _words;
   final WordStatsStore _store;
@@ -276,6 +302,10 @@ class WordManager {
           for (final w in _words)
             if (!missed.contains(w)) w, // (Missed ones are already queued.)
         ]..sort((a, b) {
+          // Words still to master come first.
+          final masteredA = _stats[a.word]?.mastered ?? false;
+          final masteredB = _stats[b.word]?.mastered ?? false;
+          if (masteredA != masteredB) return masteredA ? 1 : -1;
           final lastA = _stats[a.word]?.lastSeen ?? never;
           final lastB = _stats[b.word]?.lastSeen ?? never;
           final byLastSeen = lastA.compareTo(lastB);
@@ -357,12 +387,19 @@ class WordManager {
       word.word,
       () => WordStats(word: word.word),
     );
+    final wasMastered = stats.mastered;
     stats.timesSeen++;
     stats.lastSeen = now;
     if (!correct) {
       stats.timesWrong++;
       stats.lastWrong = now;
+      stats.streak = 0;
+      stats.streakRun = null;
+    } else if (stats.streakRun != runId) {
+      stats.streak++;
+      stats.streakRun = runId;
     }
+    if (!wasMastered && stats.mastered) _newlyMastered.add(word.word);
     // Save, unless the old stats haven't been loaded yet: saving now would
     // overwrite them. (load() saves once it has merged everything.)
     if (_loaded) saved = _store.save(_stats);
@@ -386,6 +423,11 @@ class WordManager {
     for (final s in _stats.values) {
       final old = loaded[s.word];
       if (old != null) {
+        // Answered right this run with no mistake yet: carry on the old
+        // streak. (Checked before the old mistakes are added in.)
+        if (s.timesWrong == 0 && s.streak > 0 && old.streakRun != runId) {
+          s.streak += old.streak;
+        }
         s.timesSeen += old.timesSeen;
         s.timesWrong += old.timesWrong;
         s.lastSeen ??= old.lastSeen;
@@ -400,6 +442,18 @@ class WordManager {
     if (_served == 0) _queue.clear();
     if (recordedWhileLoading) saved = _store.save(_stats);
   }
+
+  final List<String> _newlyMastered = [];
+
+  /// Words mastered this run (and still mastered), in the order they
+  /// were mastered.
+  List<String> get newlyMastered => [
+    for (final w in _newlyMastered)
+      if (_stats[w]?.mastered ?? false) w,
+  ];
+
+  /// Every word's saved history (read only).
+  Map<String, WordStats> get allStats => Map.unmodifiable(_stats);
 
   /// The saved history for [word], or null if it's never been answered.
   WordStats? statsFor(String word) => _stats[word];

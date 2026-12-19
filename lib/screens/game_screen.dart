@@ -4,11 +4,11 @@ import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/characters.dart';
-import '../data/sample_words.dart';
 import '../game/debug_tweaks.dart';
 import '../game/ski_game.dart';
 import '../game/theme.dart';
 import '../game/word_manager.dart';
+import '../logic/word_lists.dart';
 import '../game/landing_sheet.dart';
 import '../game/obstacle_sheet.dart';
 import '../game/skier_sheet.dart';
@@ -66,8 +66,12 @@ class _GameScreenState extends State<GameScreen> {
       WordFlow(
         speaker: TtsSpeaker(),
         sounds: GameSounds(),
-        // Saves how the player does with each word on the device.
-        manager: WordManager(sampleWords, store: DeviceWordStatsStore()),
+        // The list picked in Settings (or the built-in words). Saves how
+        // the player does with each word on the device.
+        manager: WordManager(
+          WordLists.activeWords,
+          store: DeviceWordStatsStore(),
+        ),
       );
   late final RunStats _stats = RunStats(
     courseLength: widget.courseLength ?? DebugTweaks.wordsPerCourse.value,
@@ -127,6 +131,8 @@ class _GameScreenState extends State<GameScreen> {
     if (widget.wordFlow == null) _flow.dispose();
     _stats.removeListener(_bankTotals);
     _stats.dispose();
+    // The start screen's list progress may have changed.
+    unawaited(_flow.manager.saved.then((_) => WordLists.resultsChanged()));
     _reaction.dispose();
     _saved.dispose();
     super.dispose();
@@ -232,6 +238,13 @@ class _GameScreenState extends State<GameScreen> {
             stats: _stats,
             saved: _saved,
             missedWords: () => _flow.manager.missedThisRun,
+            listProgress: () {
+              final list = WordLists.active;
+              return list == null
+                  ? null
+                  : ListProgress(list, _flow.manager.allStats);
+            },
+            newlyMastered: () => _flow.manager.newlyMastered,
             onSpeak: (word) async {
               await _flow.speaker.stop();
               await _flow.speaker.speak(word, emphasize: word);

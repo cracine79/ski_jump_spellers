@@ -5,6 +5,7 @@ import 'game/theme.dart';
 import 'dart:async';
 
 import 'logic/app_settings.dart';
+import 'logic/word_lists.dart';
 import 'screens/start_screen.dart';
 import 'services/music.dart';
 
@@ -13,6 +14,7 @@ Future<void> main() async {
   // showing anything.
   WidgetsFlutterBinding.ensureInitialized();
   await AppSettings.load();
+  await WordLists.load();
   runApp(const SkiJumpSpellersApp());
   unawaited(Music.start());
 }

@@ -5,11 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/characters.dart';
 import '../../game/theme.dart';
+import '../../logic/app_settings.dart';
 import '../../logic/run_rating.dart';
 import '../../logic/run_stats.dart';
+import '../../logic/word_lists.dart';
 import '../../models/spelling_word.dart';
 import '../../services/sound_effects.dart';
 import 'character_picture.dart';
+import 'my_words.dart';
 import 'storybook.dart';
 
 /// What was saved on the device when the run ended: the new lifetime
@@ -42,12 +45,21 @@ class ResultsPanel extends StatefulWidget {
     this.missedWords = _none,
     this.onSpeak,
     this.saved,
+    this.listProgress,
+    this.newlyMastered,
   });
 
   final RunStats stats;
 
   /// The words missed this run (asked for when the results appear).
   final List<SpellingWord> Function() missedWords;
+
+  /// How the spelling list being played is going, after this run (null
+  /// for the built-in words). Asked for when the results appear.
+  final ListProgress? Function()? listProgress;
+
+  /// The words mastered this run.
+  final List<String> Function()? newlyMastered;
 
   /// Says a word out loud (the speaker buttons).
   final ValueChanged<String>? onSpeak;
@@ -74,6 +86,8 @@ class _ResultsPanelState extends State<ResultsPanel>
   );
 
   List<SpellingWord> _missed = const [];
+  ListProgress? _progress;
+  List<String> _newlyMastered = const [];
 
   /// How many of the newly unlocked characters have been revealed and
   /// waved away.
@@ -95,7 +109,11 @@ class _ResultsPanelState extends State<ResultsPanel>
 
   void _onStats() {
     if (widget.stats.ended && !_intro.isAnimating && _intro.value == 0) {
-      setState(() => _missed = widget.missedWords());
+      setState(() {
+        _missed = widget.missedWords();
+        _progress = widget.listProgress?.call();
+        _newlyMastered = widget.newlyMastered?.call() ?? const [];
+      });
       _intro.forward();
     }
   }
@@ -266,9 +284,63 @@ class _ResultsPanelState extends State<ResultsPanel>
         ),
         const SizedBox(height: 12),
         _snowflakes(totals),
+        if (_progress != null) ...[
+          const SizedBox(height: 16),
+          _listClimb(_progress!),
+        ],
         const SizedBox(height: 16),
         _practice(),
       ],
+    );
+  }
+
+  /// The spelling list's mountain: words mastered this run, and the
+  /// player's character further up the trail.
+  Widget _listClimb(ListProgress progress) {
+    final fresh = _newlyMastered;
+    final title = fresh.isEmpty
+        ? (progress.toGo == 0 ? 'Every word mastered!' : 'Keep climbing!')
+        : fresh.length == 1
+        ? '1 new word mastered!'
+        : '${fresh.length} new words mastered!';
+    return _Sticker(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: OutlinedTitle(title, fill: Palette.yellow, fontSize: 30),
+          ),
+          const SizedBox(height: 6),
+          MountainClimb(
+            progress: progress,
+            character: AppSettings.character,
+            height: 160,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${progress.list.name}: ${progress.masteredText}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: Palette.ink,
+            ),
+          ),
+          if (fresh.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final w in fresh)
+                  WordStar(word: w, mastered: true, isNew: true),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 

@@ -259,11 +259,8 @@ class WordSign extends Component with HasGameReference<SkiGame> {
     final bob = sin(_t * 2.4) * fontSize * 0.06;
     // Pop-in: grow from the tail's tip with a little overshoot.
     // (A big finished word isn't shrunk for the jumps.)
-    final grown = _bigT == null
-        ? 0.0
-        : (_bigT! / bigGrowTime).clamp(0.0, 1.0);
-    final pop =
-        _easeOutBack(_appear) * (1 - 0.3 * _shrink * (1 - grown));
+    final grown = _bigT == null ? 0.0 : (_bigT! / bigGrowTime).clamp(0.0, 1.0);
+    final pop = _easeOutBack(_appear) * (1 - 0.3 * _shrink * (1 - grown));
     var bottom = _groundTop - _raise - fontSize * 0.25 + bob;
     // Risen above a trick, but never up into the counters at the top.
     if (_raise > 0) {

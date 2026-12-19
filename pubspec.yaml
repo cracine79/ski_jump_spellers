@@ -76,6 +76,8 @@ flutter:
     - assets/characters/girl_skier/skier_sheet.json
     - assets/characters/Penny/skier_sheet.png
     - assets/characters/Penny/skier_sheet.json
+    - assets/characters/Benny/skier_sheet.png
+    - assets/characters/Benny/skier_sheet.json
     # The obstacles (made by tools/build_obstacle_sheet.py).
     - assets/characters/Obstacles/obstacle_sheet.png
     - assets/characters/Obstacles/obstacle_sheet.json

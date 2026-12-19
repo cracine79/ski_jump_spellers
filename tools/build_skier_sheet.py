@@ -6,8 +6,8 @@ NOT part of the app: run it on your computer whenever the art changes.
   Output:  assets/characters/<folder>/skier_sheet.png    every frame, packed
            assets/characters/<folder>/skier_sheet.json   where each frame is
            assets/characters/<folder>/skier_preview.png  a picture to check
-  One character at a time: zack (folder skier) or ruby (folder
-  girl_skier). See CHARACTERS below for each one's files and colours.
+  One character at a time: zack (folder skier), ruby (folder
+  girl_skier), penny (folder Penny) or benny (folder Benny). See CHARACTERS below for each one's files and colours.
 
 Setup (once):
   python3 -m venv tools/.venv
@@ -15,6 +15,8 @@ Setup (once):
 Run from the project root:
   tools/.venv/bin/python tools/build_skier_sheet.py zack
   tools/.venv/bin/python tools/build_skier_sheet.py ruby
+  tools/.venv/bin/python tools/build_skier_sheet.py penny
+  tools/.venv/bin/python tools/build_skier_sheet.py benny
 
 What it does, step by step:
   1. SLICE each strip into frames. Each character is found as a separate
@@ -174,6 +176,23 @@ def penny_jacket(r: int, g: int, b: int) -> bool:
     return 90 <= r <= 175 and g <= 90 and 120 <= b <= 210
 
 
+def benny_helmet(r: int, g: int, b: int) -> bool:
+    """Benny's orange helmet. (His size comes from Zack's sheet, so the
+    helmet is only a fallback.)"""
+    return r >= 220 and 90 <= g <= 165 and b <= 60
+
+
+def benny_jacket(r: int, g: int, b: int) -> bool:
+    """Benny's royal blue jacket (darker than his skis)."""
+    return r <= 40 and 85 <= g <= 135 and b >= 170
+
+
+def benny_skis(r: int, g: int, b: int) -> bool:
+    """Benny's light blue skis (the goggles are close, but the skis are
+    always the lowest)."""
+    return r <= 40 and 140 <= g <= 190 and b >= 225
+
+
 @dataclass
 class Character:
     folder: str
@@ -239,6 +258,22 @@ CHARACTERS = {
         helmet=penny_teal,
         jacket=penny_jacket,
         skis=penny_teal,
+        hand_adjust={},
+        size_like="zack",
+    ),
+    "benny": Character(
+        folder="Benny",
+        animations=animations(
+            {
+                "glide_cycle": "glide_cycle.png",
+                "turn_left": "turning_left.png",
+                "turn_right": "turning_right.png",
+            },
+            wipeout_rows=1,
+        ),
+        helmet=benny_helmet,
+        jacket=benny_jacket,
+        skis=benny_skis,
         hand_adjust={},
         size_like="zack",
     ),
