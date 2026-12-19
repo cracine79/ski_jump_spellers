@@ -61,9 +61,16 @@ class RunStats extends ChangeNotifier {
   /// plus a little more for each answer in the streak (including it).
   int get jumpBonus => snowflakeBonus + snowflakeBonusPerStreak * _streak;
 
-  /// [count] snowflakes earned (they're on their way to the counter).
-  void earnSnowflakes(int count) {
+  /// Bonus snowflakes earned for right jumps this run (part of
+  /// [snowflakesEarned]).
+  int _bonusSnowflakes = 0;
+  int get bonusSnowflakes => _bonusSnowflakes;
+
+  /// [count] snowflakes earned (they're on their way to the counter):
+  /// picked up, or a [jumpBonus] for a right jump.
+  void earnSnowflakes(int count, {bool jumpBonus = false}) {
     _snowflakesEarned += count;
+    if (jumpBonus) _bonusSnowflakes += count;
     notifyListeners();
   }
 
@@ -87,6 +94,23 @@ class RunStats extends ChangeNotifier {
     _snowflakesEarned = max(0, _snowflakesEarned - count);
     _snowflakes = min(_snowflakesEarned, max(0, _snowflakes - count));
     notifyListeners();
+  }
+
+  /// Snowflakes that reached the skier on the slope this run, picked up
+  /// or missed (the most that could have been picked up). For the stars.
+  int _snowflakesOffered = 0;
+  int get snowflakesOffered => _snowflakesOffered;
+
+  /// A snowflake on the slope reached the skier (picked up or not).
+  void offerSnowflake() => _snowflakesOffered++;
+
+  /// The score if every word in the course is spelled right.
+  int get perfectScore {
+    var total = 0;
+    for (var streak = 0; streak < courseLength; streak++) {
+      total += pointsPerWord + min(maxStreakBonus, streakBonusStep * streak);
+    }
+    return total;
   }
 
   /// [count] snowflakes reached the counter.

@@ -12,14 +12,76 @@ import 'package:ski_jump_spellers/logic/star_bank.dart';
 import 'package:ski_jump_spellers/screens/widgets/results_panel.dart';
 
 void main() {
-  test('stars: always at least one, three for nearly all right', () {
-    expect(RunRating.stars(right: 0, tried: 0), 1);
-    expect(RunRating.stars(right: 0, tried: 6), 1);
-    expect(RunRating.stars(right: 5, tried: 10), 1);
-    expect(RunRating.stars(right: 6, tried: 10), 2);
-    expect(RunRating.stars(right: 8, tried: 10), 2);
-    expect(RunRating.stars(right: 9, tried: 10), 3);
-    expect(RunRating.stars(right: 10, tried: 10), 3);
+  /// A finished run of [words] words: [wrong] of them wrong (at the end),
+  /// and [kept] of [offered] slope snowflakes picked up and kept.
+  RunStats run({
+    int words = 8,
+    int wrong = 0,
+    int offered = 40,
+    int kept = 40,
+    bool finish = true,
+  }) {
+    final s = RunStats(courseLength: words);
+    for (var i = 0; i < offered; i++) {
+      s.offerSnowflake();
+    }
+    s.earnSnowflakes(kept);
+    for (var i = 0; i < words - wrong; i++) {
+      s.recordCorrect();
+      s.earnSnowflakes(s.jumpBonus, jumpBonus: true);
+    }
+    for (var i = 0; i < wrong; i++) {
+      s.recordWipeout();
+    }
+    if (finish) s.endRun();
+    return s;
+  }
+
+  group('stars', () {
+    test('none without reaching the finish line', () {
+      final s = RunStats(courseLength: 8)
+        ..recordWipeout()
+        ..recordWipeout()
+        ..recordWipeout()
+        ..endRun();
+      expect(s.finishedCourse, isFalse);
+      expect(RunRating.starsFor(s), 0);
+    });
+
+    test('three only for perfect spelling and most of the snowflakes', () {
+      expect(RunRating.starsFor(run()), 3);
+      expect(RunRating.starsFor(run(kept: 30)), 3); // 75% of them.
+      expect(RunRating.starsFor(run(kept: 20)), 2); // Half of them.
+      expect(RunRating.starsFor(run(wrong: 1)), 2); // One wrong.
+    });
+
+    test('three needs a course of 8 words or more', () {
+      expect(RunRating.starsFor(run(words: 7)), 2);
+      expect(RunRating.starsFor(run(words: 8)), 3);
+    });
+
+    test('wrong answers and lost snowflakes bring it down to one', () {
+      // Two wrong, breaking the streak twice.
+      final s = RunStats(courseLength: 8);
+      for (var i = 0; i < 40; i++) {
+        s
+          ..offerSnowflake()
+          ..earnSnowflakes(1);
+      }
+      for (final right in [true, true, false, true, true, false, true, true]) {
+        right ? s.recordCorrect() : s.recordWipeout();
+      }
+      s.endRun();
+      expect(RunRating.starsFor(s), 1);
+      expect(RunRating.starsFor(run(wrong: 1, kept: 10)), 1);
+    });
+
+    test('jump bonuses don\'t count as slope snowflakes', () {
+      final s = run(kept: 0);
+      expect(s.snowflakesEarned, greaterThan(0));
+      expect(RunRating.snowflakeShare(s), 0);
+      expect(RunRating.pointsShare(s), 1);
+    });
   });
 
   test('characters unlock as stars add up', () {
@@ -28,10 +90,19 @@ void main() {
       'Zack',
       'Ruby',
     ]);
-    final husky = characters.firstWhere((c) => c.id == 'husky');
-    expect(unlockedBetween(0, husky.starsNeeded - 1), isEmpty);
-    expect(unlockedBetween(husky.starsNeeded - 1, husky.starsNeeded), [husky]);
-    expect(unlockedBetween(husky.starsNeeded, husky.starsNeeded + 1), isEmpty);
+    final penny = characters.firstWhere((c) => c.id == 'penny');
+    expect(penny.starsNeeded, 5); // The first to unlock.
+    expect(unlockedBetween(0, penny.starsNeeded - 1), isEmpty);
+    expect(unlockedBetween(penny.starsNeeded - 1, penny.starsNeeded), [penny]);
+    expect(unlockedBetween(penny.starsNeeded, penny.starsNeeded + 1), isEmpty);
+    expect(characters.map((c) => c.name), [
+      'Zack',
+      'Ruby',
+      'Penny',
+      'Benny',
+      'Maple the Moose',
+      'Yeti',
+    ]);
     // Every id is different and, after the free ones, they get harder to
     // unlock.
     expect(characters.map((c) => c.id).toSet().length, characters.length);
@@ -50,11 +121,12 @@ void main() {
     ValueNotifier<SavedTotals?>? saved,
     List<String>? spoken,
     void Function(String)? tapped,
+    int courseLength = 4,
   }) async {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final stats = RunStats(courseLength: 4);
+    final stats = RunStats(courseLength: courseLength);
     final words = [
       for (final m in missed) sampleWords.firstWhere((w) => w.word == m),
     ];
@@ -76,25 +148,27 @@ void main() {
     return stats;
   }
 
-  testWidgets('a tough run still gets a star and a kind word', (tester) async {
+  testWidgets('running out of lives: no stars, but a kind word', (
+    tester,
+  ) async {
     final stats = await showResults(tester, missed: ['knee']);
-    expect(find.text('NICE TRY!'), findsNothing); // Hidden until the end.
+    expect(find.text('SO CLOSE!'), findsNothing); // Hidden until the end.
     stats
       ..recordWipeout()
       ..recordWipeout()
       ..recordWipeout()
       ..endRun();
     await tester.pumpAndSettle();
-    expect(find.text('NICE TRY!'), findsWidgets);
-    expect(find.bySemanticsLabel('1 star'), findsOneWidget);
+    expect(find.text('SO CLOSE!'), findsWidgets);
+    expect(find.bySemanticsLabel('0 stars'), findsOneWidget);
     expect(find.textContaining('Out of lives'), findsNothing);
   });
 
   testWidgets('a great run gets three stars and the score and streak', (
     tester,
   ) async {
-    final stats = await showResults(tester);
-    for (var i = 0; i < 4; i++) {
+    final stats = await showResults(tester, courseLength: 8);
+    for (var i = 0; i < 8; i++) {
       stats.recordCorrect();
     }
     stats.endRun();
@@ -162,12 +236,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('NEW FRIEND!'), findsNothing);
 
-    final husky = characters.firstWhere((c) => c.id == 'husky');
-    saved.value = SavedTotals(stars: 7, snowflakes: 30, unlocked: [husky]);
+    final penny = characters.firstWhere((c) => c.id == 'penny');
+    saved.value = SavedTotals(stars: 7, snowflakes: 30, unlocked: [penny]);
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('NEW FRIEND!'), findsWidgets);
-    expect(find.text(husky.name), findsWidgets);
+    expect(find.text(penny.name), findsWidgets);
 
     await tester.tap(find.text('Yay!'));
     await tester.pump();
@@ -182,8 +256,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Zack'), findsOneWidget);
     expect(find.text('Ruby'), findsOneWidget);
-    expect(find.text('Flurry the Husky'), findsOneWidget); // 6 stars: unlocked.
-    expect(find.text('???'), findsWidgets);
+    expect(find.text('Penny'), findsOneWidget); // 5 stars: unlocked.
+    // Locked ones show who they are, and how close they are.
+    expect(find.text('Benny'), findsOneWidget);
+    expect(find.text('Yeti'), findsOneWidget);
+    expect(find.textContaining('7 / 15'), findsOneWidget);
+    expect(find.textContaining('7 / 50'), findsOneWidget);
     expect(find.text('7'), findsWidgets);
   });
 
@@ -205,7 +283,7 @@ void main() {
       'ruby',
     );
     // A locked character can't be picked.
-    await tester.tap(find.text('???').first);
+    await tester.tap(find.text('Penny'));
     await tester.pumpAndSettle();
     expect(AppSettings.character.name, 'Ruby');
     await tester.tap(find.text('Zack'));
@@ -213,13 +291,18 @@ void main() {
     expect(AppSettings.character.name, 'Zack');
   });
 
-  test('both skiers have sheets with every animation, the same size', () {
+  test('every skier has a sheet with every animation, the same size', () {
     final zack = SkierSheet.loadedFor('assets/characters/skier/')!;
-    final ruby = SkierSheet.loadedFor('assets/characters/girl_skier/')!;
-    expect(ruby.animations.keys, zack.animations.keys);
-    for (final name in zack.animations.keys) {
-      expect(ruby.animations[name]!.length, zack.animations[name]!.length);
+    for (final folder in [
+      'assets/characters/girl_skier/',
+      'assets/characters/Penny/',
+    ]) {
+      final other = SkierSheet.loadedFor(folder)!;
+      expect(other.animations.keys, zack.animations.keys);
+      for (final name in zack.animations.keys) {
+        expect(other.animations[name]!.length, zack.animations[name]!.length);
+      }
+      expect(other.helmetWidth, zack.helmetWidth);
     }
-    expect(ruby.helmetWidth, zack.helmetWidth);
   });
 }

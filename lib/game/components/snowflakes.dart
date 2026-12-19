@@ -105,6 +105,7 @@ class SnowflakeField extends Component with HasGameReference<SkiGame> {
       final d = flake.spot.z - game.traveled;
       if (!flake.judged && d <= 1) {
         flake.judged = true;
+        if (!game.stats.ended) game.stats.offerSnowflake();
         final x = game.screenX(worldX(flake.spot), 1);
         if ((x - game.skier.x).abs() <= reach && !game.stats.ended) {
           _pickUp(flake, d);

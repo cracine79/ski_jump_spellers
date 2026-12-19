@@ -106,6 +106,18 @@ abstract final class GameSettings {
   /// Points for each right answer.
   static const int pointsPerWord = 100;
 
+  // ── Stars for a run (see RunRating) ─────────────────────────────
+
+  /// A run's rating mixes how well the words went (points, out of the
+  /// most possible) and snowflakes (out of the most there were to get).
+  /// This is the points' share; the snowflakes' share is the rest.
+  static const double starPointsWeight = 0.6;
+
+  /// Rating needed for 2 stars and for 3 (0 to 1). Only a finished course
+  /// earns any stars; 3 also needs at least [threeStarMinWords] words.
+  static const double twoStarRating = 0.70, threeStarRating = 0.90;
+  static const int threeStarMinWords = 8;
+
   // ── Snowflakes to collect ──────────────────────────────────────
   // Frequency, line length and pickup radius can also be changed in the
   // debug panel while play-testing.

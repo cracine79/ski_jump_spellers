@@ -74,6 +74,8 @@ flutter:
     - assets/characters/skier/skier_sheet.json
     - assets/characters/girl_skier/skier_sheet.png
     - assets/characters/girl_skier/skier_sheet.json
+    - assets/characters/Penny/skier_sheet.png
+    - assets/characters/Penny/skier_sheet.json
     # The obstacles (made by tools/build_obstacle_sheet.py).
     - assets/characters/Obstacles/obstacle_sheet.png
     - assets/characters/Obstacles/obstacle_sheet.json
@@ -123,3 +125,10 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+dependency_overrides:
+  # A copy of flutter_tts 4.2.5 with one change: a short silence at the
+  # start of every line on iOS, so the first sound isn't cut off. See
+  # speakPadded in packages/flutter_tts/ios/Classes/SwiftFlutterTtsPlugin.swift.
+  flutter_tts:
+    path: packages/flutter_tts

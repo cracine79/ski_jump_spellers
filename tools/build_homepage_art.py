@@ -19,7 +19,7 @@ Run: tools/.venv/bin/python tools/build_homepage_art.py
 
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "assets" / "Homepage"
@@ -51,7 +51,38 @@ def build_logo() -> None:
 WAVES = {
     "title_wave": SOURCE / "max.png",  # Zack.
     "ruby_wave": ROOT / "assets" / "characters" / "girl_skier" / "raw" / "ruby.png",
+    "penny_wave": ROOT / "assets" / "characters" / "Penny" / "raw" / "penny.png",
+    "benny_wave": ROOT / "assets" / "characters" / "Benny" / "raw" / "benny.png",
 }
+
+
+def lower_body_shift(ref: Image.Image, frame: Image.Image) -> tuple[int, int]:
+    """How far to move [frame] so its lower body (the bottom 40%) best
+    covers [ref]'s, found by trying every small shift on smaller copies."""
+    scale = 4
+    w, h = ref.width // scale, ref.height // scale
+    a = ref.getchannel("A").resize((w, h))
+    b = frame.getchannel("A").resize((w, h))
+    top = int(h * 0.6)
+    target = a.crop((0, top, w, h))
+    best = (None, 0, 0)
+    for dx in range(-30, 31):
+        for dy in range(-15, 16):
+            moved = ImageChops.offset(b, dx, dy).crop((0, top, w, h))
+            diff = ImageChops.difference(target, moved).histogram()
+            score = sum(i * n for i, n in enumerate(diff))
+            if best[0] is None or score < best[0]:
+                best = (score, dx, dy)
+    return best[1] * scale, best[2] * scale
+
+
+def align_to(ref: Image.Image, frame: Image.Image) -> Image.Image:
+    dx, dy = lower_body_shift(ref, frame)
+    if (dx, dy) != (0, 0):
+        print(f"  lined up a frame: moved {dx}, {dy} px")
+    out = Image.new("RGBA", frame.size)
+    out.paste(frame, (dx, dy))
+    return out
 
 
 def build_wave(name: str, path: Path) -> None:
@@ -60,6 +91,11 @@ def build_wave(name: str, path: Path) -> None:
     frames = [
         strip.crop(((n - 1) * slot, 0, n * slot, strip.height)) for n in WAVE_FRAMES
     ]
+    # Line every frame up with the first by the lower body (legs and
+    # skis), which shouldn't move while waving. Some strips are drawn
+    # with the character in a slightly different place in each pose
+    # (Penny's and Benny's), which made them slide about.
+    frames = [frames[0]] + [align_to(frames[0], f) for f in frames[1:]]
     # One box that fits every frame, so they stay lined up.
     boxes = [visible_box(f) for f in frames]
     box = (

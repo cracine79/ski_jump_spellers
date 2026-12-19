@@ -439,7 +439,7 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
       final bonus = _bonusOnLanding;
       _bonusOnLanding = 0;
       if (bonus > 0) {
-        game.stats.earnSnowflakes(bonus);
+        game.stats.earnSnowflakes(bonus, jumpBonus: true);
         game.snowflakes.bonusBurst(
           bonus,
           Offset(skier.x, skier.y - skier.size.y * 0.9),

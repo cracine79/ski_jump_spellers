@@ -8,9 +8,10 @@ import '../services/sound_effects.dart';
 import 'widgets/character_picture.dart';
 import 'widgets/storybook.dart';
 
-/// Every character, unlocked or not, with how many stars each one needs.
-/// Tap an unlocked character with art (Zack or Ruby, so far) to ski as
-/// them: the chosen one is highlighted.
+/// Every character, unlocked or not. Locked ones are shown in full
+/// colour (so players can see who they're earning stars for) with a
+/// padlock and how close they are: "⭐ 3 / 5". Tap an unlocked character
+/// with art to ski as them: the chosen one is highlighted.
 class CharactersScreen extends StatelessWidget {
   const CharactersScreen({super.key, this.starBank});
 
@@ -148,14 +149,35 @@ class _CharacterCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Expanded(
-            child: FittedBox(
-              child: CharacterPicture(character: character, locked: !unlocked),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(child: _Picture(character: character)),
+                if (!unlocked)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: Palette.snowHighlight,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Palette.ink, width: 3),
+                      ),
+                      child: const Icon(
+                        Icons.lock_rounded,
+                        color: Palette.ink,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           FittedBox(
             child: Text(
-              unlocked ? character.name : '???',
+              character.name,
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w900,
@@ -164,23 +186,16 @@ class _CharacterCard extends StatelessWidget {
             ),
           ),
           if (!unlocked)
-            FittedBox(
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.star_rounded,
-                    color: Palette.yellow,
-                    size: 22,
-                  ),
-                  Text(
-                    ' ${character.starsNeeded} stars',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: Palette.ink,
-                    ),
-                  ),
-                ],
+            _StarProgress(have: stars, need: character.starsNeeded)
+          else if (!character.hasArt)
+            const FittedBox(
+              child: Text(
+                'Coming soon to the slopes!',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Palette.inkSoft,
+                ),
               ),
             ),
         ],
@@ -230,6 +245,82 @@ class _CharacterCard extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The character's picture: them waving if they have that picture (even
+/// while locked: the reward to work toward), else their round sticker.
+class _Picture extends StatelessWidget {
+  const _Picture({required this.character});
+
+  final SkiCharacter character;
+
+  @override
+  Widget build(BuildContext context) {
+    if (character.waveFrames.isEmpty) {
+      return FittedBox(child: CharacterPicture(character: character));
+    }
+    return Image.asset(
+      character.waveFrames.first,
+      fit: BoxFit.contain,
+      excludeFromSemantics: true,
+    );
+  }
+}
+
+/// "⭐ 3 / 5" with a bar filling up toward the stars needed.
+class _StarProgress extends StatelessWidget {
+  const _StarProgress({required this.have, required this.need});
+
+  final int have, need;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = have < need ? have : need;
+    return Semantics(
+      label: '$shown of $need stars to unlock',
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.star_rounded, color: Palette.yellow, size: 22),
+                Text(
+                  ' $shown / $need',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Palette.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 3),
+          Container(
+            height: 10,
+            decoration: BoxDecoration(
+              color: Palette.snowShade,
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: Palette.ink, width: 2),
+            ),
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: need <= 0 ? 1 : (shown / need).clamp(0.0, 1.0),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Palette.yellow,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

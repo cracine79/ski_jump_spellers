@@ -186,7 +186,7 @@ class WordFlow extends ChangeNotifier {
     _set(JumpPhase.speaking);
 
     // 1st time the word is said.
-    await speaker.speak(line.spokenFor(word.word));
+    await speaker.speak(line.spokenFor(word.word), emphasize: word.word);
     if (run != _run) return;
     _banner = null;
     notifyListeners();
@@ -194,7 +194,7 @@ class WordFlow extends ChangeNotifier {
     // 2nd time: inside the sentence. Never a 3rd.
     await Future<void>.delayed(pauseBeforeSentence);
     if (run != _run) return;
-    await speaker.speak(word.sentence);
+    await speaker.speak(word.sentence, emphasize: word.word);
     if (run != _run) return;
 
     // SHOW GAP: only now, with the voice finished, does the word appear,
@@ -221,11 +221,11 @@ class WordFlow extends ChangeNotifier {
     final run = ++_run;
     await speaker.stop();
     if (run != _run) return;
-    await speaker.speak(word.word);
+    await speaker.speak(word.word, emphasize: word.word);
     if (run != _run) return;
     await Future<void>.delayed(pauseBeforeSentence);
     if (run != _run) return;
-    await speaker.speak(word.sentence);
+    await speaker.speak(word.sentence, emphasize: word.word);
   }
 
   /// The player jumped on the jump with [letters] (null = a lane with no
@@ -280,7 +280,7 @@ class WordFlow extends ChangeNotifier {
       Future<void>.delayed(hold),
       // In case the voice never says it's finished, don't wait forever.
       speaker
-          .speak(word.word)
+          .speak(word.word, emphasize: word.word)
           .timeout(hold + const Duration(seconds: 3), onTimeout: () {}),
     ]);
     if (run != _run) return;

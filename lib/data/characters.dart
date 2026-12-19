@@ -1,9 +1,10 @@
 /// The skiers a player can unlock by collecting stars.
 ///
 /// Edit this list to add characters or change how many stars each one
-/// needs. Only [hasArt] characters have their own pictures so far (and
-/// only they can be picked to ski as); the others show [emoji] as a
-/// stand-in until their art is ready.
+/// needs. Only [hasArt] characters (with a sprite sheet) can be picked to
+/// ski as. Characters with [waveFrames] show that picture on the
+/// Characters screen even while locked, so players can see who they're
+/// earning stars for; the others show [emoji] until their art is ready.
 class SkiCharacter {
   const SkiCharacter({
     required this.id,
@@ -12,6 +13,7 @@ class SkiCharacter {
     this.emoji = '',
     this.artFolder,
     this.waveFrames = const [],
+    this.waveAspect = 556 / 708,
     this.sound,
   });
 
@@ -32,6 +34,9 @@ class SkiCharacter {
   /// The two pictures of the character waving on the start screen (made
   /// by tools/build_homepage_art.py).
   final List<String> waveFrames;
+
+  /// The waving pictures' width divided by their height.
+  final double waveAspect;
 
   /// The character's own sound, in assets/audio/ (e.g. the husky's howl),
   /// played when they're unlocked or tapped. Null for none.
@@ -64,20 +69,33 @@ const List<SkiCharacter> characters = [
       'assets/Homepage/title/ruby_wave_2.png',
     ],
   ),
-  // The animals: emoji stand in until their art is drawn.
+  // The animals, unlocked with stars. Penny has all her art; Benny only
+  // his waving pictures so far (he can be picked once his sprite sheet is
+  // made); Maple and the Yeti show emoji until theirs is drawn.
   SkiCharacter(
-    id: 'husky',
-    name: 'Flurry the Husky',
-    starsNeeded: 6,
-    emoji: '🐺',
-    sound: 'animals/husky.m4a',
+    id: 'penny',
+    name: 'Penny',
+    starsNeeded: 5,
+    emoji: '🐧',
+    artFolder: 'assets/characters/Penny/',
+    waveFrames: [
+      'assets/Homepage/title/penny_wave_1.png',
+      'assets/Homepage/title/penny_wave_2.png',
+    ],
+    waveAspect: 588 / 712,
+    sound: 'animals/penguin.m4a',
   ),
   SkiCharacter(
-    id: 'penguin',
-    name: 'Pip the Penguin',
+    id: 'benny',
+    name: 'Benny',
     starsNeeded: 15,
-    emoji: '🐧',
-    sound: 'animals/penguin.m4a',
+    emoji: '🐻‍❄️',
+    waveFrames: [
+      'assets/Homepage/title/benny_wave_1.png',
+      'assets/Homepage/title/benny_wave_2.png',
+    ],
+    waveAspect: 583 / 701,
+    sound: 'animals/bear.m4a',
   ),
   SkiCharacter(
     id: 'moose',
@@ -87,16 +105,9 @@ const List<SkiCharacter> characters = [
     sound: 'animals/moose.m4a',
   ),
   SkiCharacter(
-    id: 'bear',
-    name: 'Bobble Bear',
-    starsNeeded: 50,
-    emoji: '🐻‍❄️',
-    sound: 'animals/bear.m4a',
-  ),
-  SkiCharacter(
     id: 'yeti',
-    name: 'Yuki the Yeti',
-    starsNeeded: 75,
+    name: 'Yeti',
+    starsNeeded: 50,
     emoji: '👣',
     sound: 'animals/yeti.m4a',
   ),

@@ -12,8 +12,9 @@ import 'widgets/start_widgets.dart';
 import 'widgets/glossy_button.dart';
 
 /// The first screen: the snowy mountain picture with light falling snow,
-/// the logo at the top, the skier on the hill in the middle, and the Play,
-/// Characters, Settings and sound buttons at the bottom.
+/// the logo at the top, the skier on the hill in the middle, the Play,
+/// Characters, Settings and sound buttons at the bottom, and the credits
+/// under them.
 ///
 /// Everything is placed using [StartLayout], which knows where the hill
 /// is in the background picture, so the skier stands exactly on it.
@@ -132,10 +133,14 @@ class StartScreen extends StatelessWidget {
                 child: Center(
                   child: SizedBox(
                     width: (w * 0.84).clamp(0.0, small * 7),
-                    // Redrawn when sound is turned on or off.
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: AppSettings.soundOn,
-                      builder: (context, on, _) => Row(
+                    // Redrawn when sound effects or music are turned on
+                    // or off.
+                    child: ListenableBuilder(
+                      listenable: Listenable.merge([
+                        AppSettings.soundOn,
+                        AppSettings.musicOn,
+                      ]),
+                      builder: (context, _) => Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
                           _smallButton(
@@ -157,18 +162,54 @@ class StartScreen extends StatelessWidget {
                                 _open(context, const SettingsScreen()),
                           ),
                           _smallButton(
-                            icon: on
+                            icon: AppSettings.anySoundOn
                                 ? Icons.volume_up_rounded
                                 : Icons.volume_off_rounded,
-                            label: on ? 'Sound on' : 'Sound off',
-                            colors: on ? LogoColors.green : LogoColors.grey,
+                            label: AppSettings.anySoundOn
+                                ? 'Sound on'
+                                : 'Sound off',
+                            colors: AppSettings.anySoundOn
+                                ? LogoColors.green
+                                : LogoColors.grey,
                             size: small,
                             labelSize: labelSize,
-                            onPressed: () => AppSettings.setSoundOn(!on),
+                            onPressed: () => AppSettings.setAllSound(
+                              !AppSettings.anySoundOn,
+                            ),
                           ),
                         ],
                       ),
                     ),
+                  ),
+                ),
+              ),
+
+              // The credits, at the very bottom.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: layout.creditsBottom,
+                child: Semantics(
+                  label: 'A game by CharLee Racine. Niuniu Studios.',
+                  excludeSemantics: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final line in const [
+                        'A Game by CharLee Racine',
+                        'Niuniu Studios',
+                      ])
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: OutlinedLabel(
+                            line,
+                            fontSize: layout.creditsSize,
+                            fill: Colors.white,
+                            outline: LogoColors.navy,
+                            outlineWidth: layout.creditsSize * 0.25,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

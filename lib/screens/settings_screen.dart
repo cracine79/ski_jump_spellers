@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game/theme.dart';
 import '../logic/app_settings.dart';
+import '../services/voices.dart';
+import 'voice_screen.dart';
 import 'widgets/storybook.dart';
 
-/// The player's settings: sound effects on or off, and words per course.
+/// The player's settings: sound effects and music on or off, the reading
+/// voice, and words per course.
 /// Changes are saved on the device straight away (see [AppSettings]).
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -79,6 +82,35 @@ class SettingsScreen extends StatelessWidget {
                           activeThumbColor: Palette.snowHighlight,
                           activeTrackColor: Palette.pine,
                           onChanged: AppSettings.setMusicOn,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    // Shows the voice in use; tap to pick another.
+                    ValueListenableBuilder<String>(
+                      valueListenable: AppSettings.voiceId,
+                      builder: (context, _, _) => FutureBuilder<VoiceOption?>(
+                        future: Voices.chosen(),
+                        builder: (context, snap) => _Card(
+                          icon: Icons.record_voice_over_rounded,
+                          title: 'Voice',
+                          subtitle: snap.data == null
+                              ? 'Who reads the words. Tap to pick.'
+                              : '${snap.data!.name} reads the words. '
+                                    'Tap to pick.',
+                          trailing: const Padding(
+                            padding: EdgeInsets.only(right: 8),
+                            child: Icon(
+                              Icons.chevron_right_rounded,
+                              color: Palette.ink,
+                              size: 34,
+                            ),
+                          ),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const VoiceScreen(),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -166,15 +198,19 @@ class _Card extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.trailing,
+    this.onTap,
   });
 
   final IconData icon;
   final String title, subtitle;
   final Widget trailing;
 
+  /// Makes the whole card a button.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       decoration: BoxDecoration(
         color: Palette.snowHighlight,
@@ -207,6 +243,13 @@ class _Card extends StatelessWidget {
           trailing,
         ],
       ),
+    );
+    if (onTap == null) return card;
+    return Semantics(
+      button: true,
+      label: '$title. $subtitle',
+      excludeSemantics: true,
+      child: GestureDetector(onTap: onTap, child: card),
     );
   }
 }

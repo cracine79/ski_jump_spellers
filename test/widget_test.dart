@@ -22,7 +22,7 @@ void main() {
     expect(find.byTooltip('Debug panel'), findsNothing);
   });
 
-  testWidgets('the sound button turns sound effects off and on', (
+  testWidgets('the sound button turns sound effects and music off and on', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -32,10 +32,28 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Sound on'));
     await tester.pump();
     expect(AppSettings.soundOn.value, isFalse);
+    expect(AppSettings.musicOn.value, isFalse);
     expect(find.bySemanticsLabel('Sound off'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Sound off'));
     await tester.pump();
     expect(AppSettings.soundOn.value, isTrue);
+    expect(AppSettings.musicOn.value, isTrue);
+  });
+
+  testWidgets('the sound button shows on while only the music is on', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(() => AppSettings.setAllSound(true));
+    await AppSettings.setSoundOn(false);
+    await tester.pumpWidget(
+      const MaterialApp(home: StartScreen(animate: false)),
+    );
+    expect(find.bySemanticsLabel('Sound on'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Sound on'));
+    await tester.pump();
+    expect(AppSettings.musicOn.value, isFalse);
+    expect(find.bySemanticsLabel('Sound off'), findsOneWidget);
   });
 
   testWidgets('settings change the words per course', (tester) async {

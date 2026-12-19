@@ -93,10 +93,7 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _bankTotals() async {
     if (!_stats.ended || _banked) return;
     _banked = true;
-    final stars = RunRating.stars(
-      right: _stats.wordsRight,
-      tried: _stats.wordsTried,
-    );
+    final stars = RunRating.starsFor(_stats);
     final starsBefore = await _starBank.total();
     final starsNow = await _starBank.add(stars);
     final snowflakes = await _bank.add(_stats.snowflakesEarned);
@@ -237,7 +234,7 @@ class _GameScreenState extends State<GameScreen> {
             missedWords: () => _flow.manager.missedThisRun,
             onSpeak: (word) async {
               await _flow.speaker.stop();
-              await _flow.speaker.speak(word);
+              await _flow.speaker.speak(word, emphasize: word);
             },
             onPlayAgain: _playAgain,
             onCharacters: () => Navigator.of(context).push(

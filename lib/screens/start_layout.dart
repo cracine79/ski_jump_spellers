@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart' show EdgeInsets, Size;
 /// picture's hill on any screen.
 ///
 /// Top quarter: the logo. Middle: the skier on the hill. Bottom: the
-/// Play button and the row of small buttons.
+/// Play button, the row of small buttons, and the credits.
 class StartLayout {
   StartLayout(this.size, this.padding);
 
@@ -95,11 +95,18 @@ class StartLayout {
   double get _bottomSpace => h - padding.bottom - crestY;
 
   /// The middle of the Play button.
-  double get playCenterY => crestY + _bottomSpace * 0.34;
+  double get playCenterY => crestY + _bottomSpace * 0.29;
 
   /// The size of the small round buttons.
   double get smallButtonSize => playHeight * 0.7;
 
   /// The middle of the small round buttons (their labels go underneath).
-  double get rowCenterY => crestY + _bottomSpace * 0.72;
+  double get rowCenterY => crestY + _bottomSpace * 0.60;
+
+  /// The credits' text size.
+  double get creditsSize => (h * 0.016).clamp(11.0, 18.0);
+
+  /// How far above the screen's bottom edge the credits sit: just above
+  /// the home bar.
+  double get creditsBottom => padding.bottom + 4;
 }

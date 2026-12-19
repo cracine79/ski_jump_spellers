@@ -162,6 +162,18 @@ def ruby_skis(r: int, g: int, b: int) -> bool:
     return r >= 220 and g <= 80 and 110 <= b <= 190
 
 
+def penny_teal(r: int, g: int, b: int) -> bool:
+    """Penny's teal helmet, which is also the colour of her skis. (Her
+    size comes from Zack's sheet, so the helmet is only a fallback; the
+    skis are always the lowest teal.)"""
+    return r <= 60 and 150 <= g <= 225 and 140 <= b <= 210 and abs(g - b) <= 45
+
+
+def penny_jacket(r: int, g: int, b: int) -> bool:
+    """Penny's purple jacket."""
+    return 90 <= r <= 175 and g <= 90 and 120 <= b <= 210
+
+
 @dataclass
 class Character:
     folder: str
@@ -211,6 +223,22 @@ CHARACTERS = {
         helmet=ruby_helmet,
         jacket=ruby_jacket,
         skis=ruby_skis,
+        hand_adjust={},
+        size_like="zack",
+    ),
+    "penny": Character(
+        folder="Penny",
+        animations=animations(
+            {
+                "glide_cycle": "glide_cycle.png",
+                "turn_left": "turning_left.png",
+                "turn_right": "turning_right.png",
+            },
+            wipeout_rows=1,
+        ),
+        helmet=penny_teal,
+        jacket=penny_jacket,
+        skis=penny_teal,
         hand_adjust={},
         size_like="zack",
     ),
@@ -397,6 +425,13 @@ def split_shapes(region: Image.Image, expected: int) -> list[Image.Image] | None
     biggest = max(len(g) for g in groups)
     big = [g for g in groups if len(g) >= biggest * BIG_PIECE]
     if len(big) > expected:
+        # A detached snow splash or spray can be big enough to look like a
+        # character. If the extra pieces are clearly smaller than the
+        # characters (less than half the smallest), they're just bits.
+        big.sort(key=len, reverse=True)
+        if len(big[expected]) * 2 <= len(big[expected - 1]):
+            big = big[:expected]
+    if len(big) > expected:
         raise SheetError(
             f"found {len(big)} characters but expected {expected}. Check the "
             "frame count in ANIMATIONS, or whether a stray big mark is in "
@@ -498,14 +533,16 @@ def measure(frame: Image.Image) -> Measure:
         if a < 128:
             continue
         x, y = i % w, i // w
+        # (The skis are checked on their own: for Penny they're the same
+        # colour as the helmet.)
+        if is_red(r, g, b):
+            red_rows.setdefault(y, []).append(x)
         if is_yellow(r, g, b):
             yellow.add(i)
         elif is_orange(r, g, b):
             ox += x
             oy += y
             on += 1
-        elif is_red(r, g, b):
-            red_rows.setdefault(y, []).append(x)
 
     # The helmet: the biggest connected patch of yellow.
     best: tuple[int, int, int, int] | None = None

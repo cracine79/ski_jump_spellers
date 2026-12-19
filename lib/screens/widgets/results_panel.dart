@@ -26,7 +26,7 @@ class SavedTotals {
 }
 
 /// The results, shown when the run ends (at the finish line, or early if
-/// the last life is lost): 1 to 3 stars, the score, best streak, stars
+/// the last life is lost): 0 to 3 stars (see RunRating), the score, best streak, stars
 /// and snowflakes collected, and the words to practice, each spelled
 /// right with its tricky letters picked out and a button to hear it.
 ///
@@ -186,11 +186,12 @@ class _ResultsPanelState extends State<ResultsPanel>
 
   Widget _content(SavedTotals? totals) {
     final stats = widget.stats;
-    final stars = RunRating.stars(
-      right: stats.wordsRight,
-      tried: stats.wordsTried,
+    final stars = RunRating.starsFor(stats);
+    final cheer = RunRating.cheer(
+      stars,
+      finished: stats.finishedCourse,
+      courseLength: stats.courseLength,
     );
-    final cheer = RunRating.cheer(stars, finished: stats.finishedCourse);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [

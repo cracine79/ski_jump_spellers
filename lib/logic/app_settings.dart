@@ -5,8 +5,8 @@ import '../data/characters.dart';
 import '../game/debug_tweaks.dart';
 
 /// The player's settings, saved on the device: sound effects and music on
-/// or off, how many words are in each course, and which character they
-/// ski as.
+/// or off, how many words are in each course, which character they ski
+/// as, and the reading voice.
 ///
 /// Call [load] once when the app starts. After that, read and change the
 /// values here; each change is saved straight away.
@@ -16,9 +16,14 @@ abstract final class AppSettings {
   static const String _debugKey = 'settings_debug_mode_v1';
   static const String _characterKey = 'settings_character_v1';
   static const String _musicKey = 'settings_music_on_v1';
+  static const String _voiceKey = 'settings_voice_v1';
 
   /// The background music on (true) or off. Separate from [soundOn].
   static final ValueNotifier<bool> musicOn = ValueNotifier(true);
+
+  /// The id of the reading voice picked in Settings (see [Voices]), or
+  /// empty to use the nicest voice on the device.
+  static final ValueNotifier<String> voiceId = ValueNotifier('');
 
   /// The id of the character the player skis as (see [characters]).
   static final ValueNotifier<String> characterId = ValueNotifier(
@@ -53,6 +58,7 @@ abstract final class AppSettings {
     soundOn.value = prefs.getBool(_soundKey) ?? true;
     debugMode.value = prefs.getBool(_debugKey) ?? false;
     musicOn.value = prefs.getBool(_musicKey) ?? true;
+    voiceId.value = prefs.getString(_voiceKey) ?? '';
     final words = prefs.getInt(_wordsKey);
     if (words != null) wordsPerCourse.value = words;
     characterId.value = characterById(
@@ -76,6 +82,23 @@ abstract final class AppSettings {
     musicOn.value = on;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_musicKey, on);
+  }
+
+  /// The home screen's speaker button: true when any sound (effects or
+  /// music) is on.
+  static bool get anySoundOn => soundOn.value || musicOn.value;
+
+  /// The home screen's speaker button: turns sound effects and music both
+  /// off, or both back on. (Settings still has a switch for each.)
+  static Future<void> setAllSound(bool on) async {
+    await setSoundOn(on);
+    await setMusicOn(on);
+  }
+
+  static Future<void> setVoice(String id) async {
+    voiceId.value = id;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_voiceKey, id);
   }
 
   static Future<void> setDebugMode(bool on) async {

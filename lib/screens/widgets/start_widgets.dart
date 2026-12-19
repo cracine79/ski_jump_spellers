@@ -187,10 +187,6 @@ class IdleSkier extends StatefulWidget {
   final double Function(double dx) hillDrop;
   final bool animate;
 
-  /// The pictures' width divided by their height (the same for every
-  /// character: their waving pictures are drawn alike).
-  static const double aspect = 556 / 708;
-
   /// Each wave frame shows this long, in seconds.
   static const waveStep = 0.3;
 
@@ -214,8 +210,9 @@ class IdleSkier extends StatefulWidget {
   /// right of the middle.)
   static const skiCenter = 0.6;
 
-  /// The underside of the skis, measured on the pictures (both frames,
-  /// and Zack's and Ruby's are within half a percent of each other):
+  /// The underside of the skis, measured on the pictures (both frames;
+  /// Zack's, Ruby's, Penny's and Benny's are within about a percent of
+  /// each other):
   /// how far across (0 = left edge) and how far down (1 = bottom edge).
   static const skiUnderside = [
     (0.22, 0.885),
@@ -278,7 +275,7 @@ class _IdleSkierState extends State<IdleSkier> {
   @override
   Widget build(BuildContext context) {
     final height = widget.height;
-    final width = height * IdleSkier.aspect;
+    final width = height * widget.character.waveAspect;
     final below = widget.belowCrest;
     return Semantics(
       label: '${widget.character.name} the skier, waving',

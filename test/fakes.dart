@@ -16,9 +16,13 @@ class FakeSpeaker implements Speaker {
   /// If set, each line takes this long to say (like a real voice).
   Duration? delay;
 
+  /// The word to emphasize, for each line in [spoken].
+  final List<String?> emphasized = [];
+
   @override
-  Future<void> speak(String text) {
+  Future<void> speak(String text, {String? emphasize}) {
     spoken.add(text);
+    emphasized.add(emphasize);
     if (delay != null && !hold) return Future<void>.delayed(delay!);
     if (!hold) return Future.value();
     _current = Completer<void>();
