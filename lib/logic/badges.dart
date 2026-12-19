@@ -189,9 +189,8 @@ final List<GameBadge> allBadges = [
     icon: Icons.cloudy_snowing,
     color: Color(0xFF1E9EE0),
     goals: const [1],
-    measure: (f) => _done(
-      f.finished && f.snowflakesOffered > 0 && f.snowflakesMissed == 0,
-    ),
+    measure: (f) =>
+        _done(f.finished && f.snowflakesOffered > 0 && f.snowflakesMissed == 0),
     hint: (_) => 'Grab every snowflake in a run',
   ),
   GameBadge(

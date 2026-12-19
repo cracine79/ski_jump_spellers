@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 
 import '../ski_game.dart';
-import '../theme.dart';
+import '../../logic/themes.dart';
 
 /// Little puffs of snow kicked up by the skis.
 ///
@@ -116,12 +116,12 @@ class SnowSpray extends Component with HasGameReference<SkiGame> {
       canvas.drawCircle(
         c + Offset(0, r * 0.3),
         r,
-        _rim..color = Palette.snowShadow.withValues(alpha: alpha),
+        _rim..color = Scene.snowShadow.withValues(alpha: alpha),
       );
       canvas.drawCircle(
         c,
         r,
-        _snow..color = Palette.snowHighlight.withValues(alpha: alpha),
+        _snow..color = Scene.snowHighlight.withValues(alpha: alpha),
       );
     }
   }

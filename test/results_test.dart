@@ -50,8 +50,9 @@ void main() {
 
     test('three only for perfect spelling and most of the snowflakes', () {
       expect(RunRating.starsFor(run()), 3);
-      expect(RunRating.starsFor(run(kept: 30)), 3); // 75% of them.
-      expect(RunRating.starsFor(run(kept: 20)), 2); // Half of them.
+      expect(RunRating.starsFor(run(kept: 20)), 3); // Half of them.
+      expect(RunRating.starsFor(run(kept: 16)), 3); // 40% of them.
+      expect(RunRating.starsFor(run(kept: 12)), 2); // 30% of them.
       expect(RunRating.starsFor(run(wrong: 1)), 2); // One wrong.
     });
 
@@ -73,7 +74,8 @@ void main() {
       }
       s.endRun();
       expect(RunRating.starsFor(s), 1);
-      expect(RunRating.starsFor(run(wrong: 1, kept: 10)), 1);
+      expect(RunRating.starsFor(run(wrong: 1, kept: 10)), 2);
+      expect(RunRating.starsFor(run(wrong: 2, kept: 4)), 1);
     });
 
     test('jump bonuses don\'t count as slope snowflakes', () {
@@ -100,7 +102,7 @@ void main() {
       'Ruby',
       'Penny',
       'Benny',
-      'Maple the Moose',
+      'Maple',
       'Yeti',
     ]);
     // Every id is different and, after the free ones, they get harder to

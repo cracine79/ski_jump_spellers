@@ -14,12 +14,10 @@ import 'glossy_button.dart';
 // played (only when a grown-up has typed one in).
 //
 //   ListProgressLoader  reads the player's results and keeps them fresh
-//   MyWordsButton       the gold flag button on the start screen, with a
-//                       ring that fills as words are mastered
-//   showMyWords         the pop-up: the player's character climbing a
-//                       snowy mountain to the test-day flag, every word
-//                       (mastered ones with a gold star), and the sleeps
-//                       left until the test
+//   MyWordsPanel        the Trophies screen's My Words tab: the player's
+//                       character climbing a snowy mountain to the
+//                       test-day flag, every word (mastered ones with a
+//                       gold star), and the sleeps left until the test
 //   MountainClimb       that mountain (also on the results screen)
 //   WordStar            one word as a chip
 
@@ -96,191 +94,22 @@ String? sleepsText(ListProgress p) {
   return '$days sleeps until test day!';
 }
 
-/// The round gold flag button, with a ring around it that fills up as the
-/// list's words are mastered, and the days left until the test on a red
-/// badge (in the last week).
-class MyWordsButton extends StatelessWidget {
-  const MyWordsButton({
+/// How the player is doing with the list being played, for the My Words
+/// tab on the Trophies screen: the list's name, the sleeps until the
+/// test, the player's character climbing the mountain, every word
+/// (mastered ones with a gold star), and a Practice button.
+class MyWordsPanel extends StatelessWidget {
+  const MyWordsPanel({
     super.key,
     required this.progress,
-    required this.size,
-    required this.onPressed,
+    required this.onPractice,
   });
 
   final ListProgress progress;
-  final double size;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final days = progress.daysToTest;
-    final badge = days != null && days >= 0 && days <= 7;
-    final share = progress.total == 0
-        ? 0.0
-        : progress.mastered / progress.total;
-    return SizedBox.square(
-      dimension: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // The ring, just outside the button.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(painter: _RingPainter(share)),
-            ),
-          ),
-          Positioned.fill(
-            child: Padding(
-              padding: EdgeInsets.all(size * 0.06),
-              child: GlossyRoundButton(
-                icon: Icons.flag_rounded,
-                label:
-                    'My words: ${progress.masteredText}'
-                    '${sleepsText(progress) == null ? '' : '. ${sleepsText(progress)}'}',
-                colors: goldColors,
-                size: size * 0.88,
-                onPressed: onPressed,
-              ),
-            ),
-          ),
-          if (badge)
-            Positioned(
-              right: -size * 0.08,
-              top: -size * 0.08,
-              child: IgnorePointer(
-                child: Container(
-                  constraints: BoxConstraints(minWidth: size * 0.36),
-                  height: size * 0.36,
-                  padding: EdgeInsets.symmetric(horizontal: size * 0.06),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Palette.red,
-                    borderRadius: BorderRadius.circular(size),
-                    border: Border.all(
-                      color: LogoColors.navy,
-                      width: max(2, size * 0.035),
-                    ),
-                  ),
-                  child: Text(
-                    days == 0 ? '!' : '$days',
-                    style: TextStyle(
-                      fontFamily: 'Fredoka',
-                      fontWeight: FontWeight.w700,
-                      fontSize: size * 0.22,
-                      height: 1,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.share);
-
-  /// 0 to 1: how much of the ring is filled.
-  final double share;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final width = size.width * 0.07;
-    final rect = (Offset.zero & size).deflate(width / 2);
-    canvas.drawArc(
-      rect,
-      0,
-      pi * 2,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..color = Colors.white.withValues(alpha: 0.75),
-    );
-    if (share <= 0) return;
-    canvas.drawArc(
-      rect,
-      -pi / 2,
-      pi * 2 * share.clamp(0.0, 1.0),
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round
-        ..color = Palette.pine,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.share != share;
-}
-
-/// Opens the My Words pop-up for the list being played. [onPractice]
-/// starts a run.
-Future<void> showMyWords(
-  BuildContext context, {
-  required WordStatsStore? statsStore,
-  required VoidCallback onPractice,
-}) {
-  return showGeneralDialog<void>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: 'Close',
-    barrierColor: LogoColors.navy.withValues(alpha: 0.55),
-    transitionDuration: const Duration(milliseconds: 380),
-    pageBuilder: (context, _, _) => _MyWordsCard(
-      statsStore: statsStore,
-      onPractice: () {
-        Navigator.of(context).pop();
-        onPractice();
-      },
-    ),
-    // Springs up from small, with a little bounce.
-    transitionBuilder: (context, animation, _, child) => ScaleTransition(
-      scale: CurvedAnimation(parent: animation, curve: Curves.elasticOut),
-      child: FadeTransition(opacity: animation, child: child),
-    ),
-  );
-}
-
-class _MyWordsCard extends StatelessWidget {
-  const _MyWordsCard({required this.statsStore, required this.onPractice});
-
-  final WordStatsStore? statsStore;
   final VoidCallback onPractice;
 
   @override
   Widget build(BuildContext context) {
-    final width = min(MediaQuery.sizeOf(context).width * 0.92, 460.0);
-    return Center(
-      child: Material(
-        type: MaterialType.transparency,
-        child: ListProgressLoader(
-          statsStore: statsStore,
-          builder: (context, progress) {
-            if (progress == null) {
-              return const SizedBox.square(
-                dimension: 60,
-                child: CircularProgressIndicator(color: Colors.white),
-              );
-            }
-            return ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: width,
-                maxHeight: MediaQuery.sizeOf(context).height * 0.86,
-              ),
-              child: _card(context, progress),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _card(BuildContext context, ListProgress progress) {
     final sleeps = sleepsText(progress);
     return Container(
       decoration: BoxDecoration(
@@ -295,85 +124,58 @@ class _MyWordsCard extends StatelessWidget {
           BoxShadow(color: LogoColors.navy, offset: Offset(0, 7)),
         ],
       ),
-      child: Stack(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 30),
-                    child: OutlinedLabel(
-                      progress.list.name.toUpperCase(),
-                      fontSize: 34,
-                      fill: Palette.yellow,
-                      outlineWidth: 8,
-                    ),
-                  ),
-                ),
-                if (sleeps != null) ...[
-                  const SizedBox(height: 6),
-                  _Pill(text: sleeps),
-                ],
-                const SizedBox(height: 10),
-                ValueListenableBuilder<String>(
-                  valueListenable: AppSettings.characterId,
-                  builder: (context, _, _) => MountainClimb(
-                    progress: progress,
-                    character: AppSettings.character,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                OutlinedLabel(
-                  progress.toGo == 0
-                      ? 'All ${progress.total} words mastered!'
-                      : '${progress.mastered} of ${progress.total} '
-                            'words mastered',
-                  fontSize: 22,
-                  fill: Colors.white,
-                  outlineWidth: 5,
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final w in progress.list.words)
-                      WordStar(
-                        word: w.word,
-                        mastered: progress.isMastered(w.word),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                GlossyPillButton(
-                  label: 'PRACTISE!',
-                  width: 230,
-                  height: 64,
-                  colors: LogoColors.green,
-                  onPressed: onPractice,
-                ),
-              ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: OutlinedLabel(
+              progress.list.name.toUpperCase(),
+              fontSize: 34,
+              fill: Palette.yellow,
+              outlineWidth: 8,
             ),
           ),
-          Positioned(
-            right: 8,
-            top: 8,
-            child: IconButton(
-              tooltip: 'Close',
-              iconSize: 26,
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: LogoColors.navy,
-                side: const BorderSide(color: LogoColors.navy, width: 3),
-              ),
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () => Navigator.of(context).pop(),
+          if (sleeps != null) ...[
+            const SizedBox(height: 6),
+            _Pill(text: sleeps),
+          ],
+          const SizedBox(height: 10),
+          ValueListenableBuilder<String>(
+            valueListenable: AppSettings.characterId,
+            builder: (context, _, _) => MountainClimb(
+              progress: progress,
+              character: AppSettings.character,
             ),
+          ),
+          const SizedBox(height: 6),
+          OutlinedLabel(
+            progress.toGo == 0
+                ? 'All ${progress.total} words mastered!'
+                : '${progress.mastered} of ${progress.total} '
+                      'words mastered',
+            fontSize: 22,
+            fill: Colors.white,
+            outlineWidth: 5,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final w in progress.list.words)
+                WordStar(word: w.word, mastered: progress.isMastered(w.word)),
+            ],
+          ),
+          const SizedBox(height: 18),
+          GlossyPillButton(
+            label: 'PRACTICE!',
+            width: 230,
+            height: 64,
+            colors: LogoColors.green,
+            onPressed: onPractice,
           ),
         ],
       ),

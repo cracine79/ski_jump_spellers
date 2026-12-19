@@ -28,8 +28,7 @@ class RunRating {
   /// bonuses aren't counted here: right answers already score points.)
   static double snowflakeShare(RunStats s) {
     if (s.snowflakesOffered <= 0) return 1;
-    final kept = s.snowflakesEarned - s.bonusSnowflakes;
-    return (kept / s.snowflakesOffered).clamp(0.0, 1.0);
+    return (s.slopeSnowflakesKept / s.snowflakesOffered).clamp(0.0, 1.0);
   }
 
   /// The run's rating, 0 to 1.

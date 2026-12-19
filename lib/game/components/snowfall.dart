@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 
 import '../ski_game.dart';
-import '../theme.dart';
+import '../../logic/themes.dart';
 
 /// Falling snowflakes. The game uses two layers for depth:
 ///  - [Snowfall.back]: lots of small, slow flakes behind the trees and skier
@@ -47,10 +47,10 @@ class Snowfall extends Component with HasGameReference<SkiGame> {
   final Random _random = Random();
   final List<_Flake> _flakes = [];
   late final Paint _paint = Paint()
-    ..color = Palette.snowHighlight.withValues(alpha: _alpha)
+    ..color = Scene.snowHighlight.withValues(alpha: _alpha)
     ..maskFilter = _blur > 0 ? MaskFilter.blur(BlurStyle.normal, _blur) : null;
   late final Paint _edge = Paint()
-    ..color = Palette.snowShadow.withValues(alpha: _alpha * 0.8)
+    ..color = Scene.snowShadow.withValues(alpha: _alpha * 0.8)
     ..maskFilter = _blur > 0 ? MaskFilter.blur(BlurStyle.normal, _blur) : null;
 
   @override

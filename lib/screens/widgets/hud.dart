@@ -257,10 +257,10 @@ class ScorePill extends StatelessWidget {
               ),
             ),
             Semantics(
-              label: 'Score ${stats.score}',
+              label: 'Score ${stats.totalScore}',
               excludeSemantics: true,
               child: _CountUp(
-                value: stats.score,
+                value: stats.totalScore,
                 fill: Palette.yellow,
                 fontSize: 26,
               ),

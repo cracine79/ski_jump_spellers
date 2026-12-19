@@ -23,7 +23,7 @@ import '../logic/run_stats.dart';
 import '../logic/word_flow.dart';
 import 'debug_tweaks.dart';
 import 'game_settings.dart';
-import 'theme.dart';
+import '../logic/themes.dart';
 
 /// The main Flame game: a skier heading downhill in one of three lanes.
 ///
@@ -210,7 +210,7 @@ class SkiGame extends FlameGame with DragCallbacks {
   // ── Setup ──────────────────────────────────────────────────────
 
   @override
-  Color backgroundColor() => Palette.snowShade;
+  Color backgroundColor() => Scene.snowShade;
 
   @override
   Future<void> onLoad() async {

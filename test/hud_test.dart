@@ -29,13 +29,14 @@ void main() {
       ..recordCorrect()
       ..earnSnowflakes(3);
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Score ${stats.score}'), findsOneWidget);
+    expect(stats.totalScore, stats.score + 6); // 3 snowflakes, 2 points each.
+    expect(find.bySemanticsLabel('Score ${stats.totalScore}'), findsOneWidget);
     // Earned, but still flying up: the counter waits for them to arrive.
     expect(find.bySemanticsLabel('0 snowflakes'), findsOneWidget);
     stats.snowflakesArrived(3);
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('3 snowflakes'), findsOneWidget);
-    expect(find.text('${stats.score}'), findsWidgets); // Counted up.
+    expect(find.text('${stats.totalScore}'), findsWidgets); // Counted up.
     expect(find.bySemanticsLabel('Streak 2'), findsOneWidget);
 
     stats.recordWipeout();

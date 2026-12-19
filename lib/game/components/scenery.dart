@@ -5,6 +5,7 @@ import 'package:flame/components.dart';
 
 import '../ski_game.dart';
 import '../theme.dart';
+import '../../logic/themes.dart';
 
 /// Spawns and holds all the decorations beside the run.
 ///
@@ -263,13 +264,13 @@ class Tree extends Scenery {
   }) {
     canvas.drawOval(
       const Rect.fromLTWH(3, 49, 38, 8),
-      GameStyle.fill(Palette.snowShadow),
+      GameStyle.fill(Scene.snowShadow),
     );
     GameStyle.roundRect(
       canvas,
       const Rect.fromLTWH(16, 43, 8, 10),
       3,
-      Palette.trunk,
+      Scene.trunk,
       scale: scale,
     );
 
@@ -300,17 +301,17 @@ class Tree extends Scenery {
       Offset(20 - halfWidth, bottom),
     ], round);
 
-    canvas.drawPath(tier, GameStyle.fill(Palette.pine));
+    canvas.drawPath(tier, GameStyle.fill(Scene.pine));
     canvas.save();
     canvas.clipPath(tier);
     // Light from the left: a bright left edge and a shaded right side.
     canvas.drawRect(
       Rect.fromLTRB(0, top, 20 - halfWidth * 0.55, bottom),
-      GameStyle.fill(Palette.pineLight),
+      GameStyle.fill(Scene.pineLight),
     );
     canvas.drawRect(
       Rect.fromLTRB(22, top, 40, bottom),
-      GameStyle.fill(Palette.pineDark),
+      GameStyle.fill(Scene.pineDark),
     );
     // Snow on top, with lavender shading underneath.
     final capBottom = top + (bottom - top) * snow;
@@ -321,7 +322,7 @@ class Tree extends Scenery {
         20 + halfWidth + 2,
         capBottom + 2,
       ),
-      GameStyle.fill(Palette.snowShadow),
+      GameStyle.fill(Scene.snowShadow),
     );
     canvas.drawOval(
       Rect.fromLTRB(
@@ -330,7 +331,7 @@ class Tree extends Scenery {
         20 + halfWidth + 2,
         capBottom,
       ),
-      GameStyle.fill(Palette.snowHighlight),
+      GameStyle.fill(Scene.snowHighlight),
     );
     canvas.restore();
     canvas.drawPath(tier, GameStyle.stroke(scale: scale));
@@ -350,7 +351,7 @@ class Rock extends Scenery {
   void paintArt(Canvas canvas, double scale) {
     canvas.drawOval(
       const Rect.fromLTWH(2, 22, 40, 7),
-      GameStyle.fill(Palette.snowShadow),
+      GameStyle.fill(Scene.snowShadow),
     );
     final body = GameStyle.roundedPolygon(const [
       Offset(3, 26),
@@ -360,20 +361,20 @@ class Rock extends Scenery {
       Offset(36, 12),
       Offset(38, 26),
     ], 6);
-    canvas.drawPath(body, GameStyle.fill(Palette.rock));
+    canvas.drawPath(body, GameStyle.fill(Scene.rock));
     canvas.save();
     canvas.clipPath(body);
     canvas.drawRect(
       const Rect.fromLTRB(25, 0, 40, 28),
-      GameStyle.fill(Palette.rockDark),
+      GameStyle.fill(Scene.rockDark),
     );
     canvas.drawOval(
       const Rect.fromLTRB(4, -4, 37, 12),
-      GameStyle.fill(Palette.snowShadow),
+      GameStyle.fill(Scene.snowShadow),
     );
     canvas.drawOval(
       const Rect.fromLTRB(4, -4, 37, 10),
-      GameStyle.fill(Palette.snowHighlight),
+      GameStyle.fill(Scene.snowHighlight),
     );
     canvas.restore();
     canvas.drawPath(body, GameStyle.stroke(scale: scale));
@@ -402,16 +403,16 @@ class Bush extends Scenery {
   void paintArt(Canvas canvas, double scale) {
     canvas.drawOval(
       const Rect.fromLTWH(3, 20, 36, 6),
-      GameStyle.fill(Palette.snowShadow),
+      GameStyle.fill(Scene.snowShadow),
     );
-    canvas.drawPath(_shape, GameStyle.fill(Palette.pine));
+    canvas.drawPath(_shape, GameStyle.fill(Scene.pine));
     canvas.save();
     canvas.clipPath(_shape);
     canvas.drawRect(
       const Rect.fromLTRB(0, 19, 40, 26),
-      GameStyle.fill(Palette.pineDark),
+      GameStyle.fill(Scene.pineDark),
     );
-    final snow = GameStyle.fill(Palette.snowHighlight);
+    final snow = GameStyle.fill(Scene.snowHighlight);
     canvas.drawOval(const Rect.fromLTRB(4, 3, 19, 12), snow);
     canvas.drawOval(const Rect.fromLTRB(13, -1, 31, 9), snow);
     canvas.drawOval(const Rect.fromLTRB(24, 6, 38, 13), snow);
@@ -433,13 +434,13 @@ class Mogul extends Scenery {
   void paintArt(Canvas canvas, double scale) {
     canvas.drawOval(
       const Rect.fromLTWH(3, 7, 33, 13),
-      GameStyle.fill(Palette.snowShadow),
+      GameStyle.fill(Scene.snowShadow),
     );
     final bump = Path()..addOval(const Rect.fromLTWH(1, 2, 31, 14));
-    GameStyle.shape(canvas, bump, Palette.snow, scale: scale, soft: true);
+    GameStyle.shape(canvas, bump, Scene.snow, scale: scale, soft: true);
     canvas.drawOval(
       const Rect.fromLTWH(7, 4.5, 12, 4.5),
-      GameStyle.fill(Palette.snowHighlight),
+      GameStyle.fill(Scene.snowHighlight),
     );
   }
 }
@@ -455,11 +456,11 @@ class Snowman extends Scenery {
   void paintArt(Canvas canvas, double scale) {
     canvas.drawOval(
       const Rect.fromLTWH(4, 43, 28, 7),
-      GameStyle.fill(Palette.snowShadow),
+      GameStyle.fill(Scene.snowShadow),
     );
 
     // Stick arms.
-    final arm = GameStyle.stroke(scale: scale, color: Palette.trunk);
+    final arm = GameStyle.stroke(scale: scale, color: Scene.trunk);
     canvas.drawLine(const Offset(9, 28), const Offset(1, 21), arm);
     canvas.drawLine(const Offset(23, 28), const Offset(31, 21), arm);
 
@@ -468,14 +469,14 @@ class Snowman extends Scenery {
       canvas,
       const Offset(16, 36),
       11,
-      Palette.snow,
+      Scene.snow,
       scale: scale,
     );
     GameStyle.circle(
       canvas,
       const Offset(16, 15),
       8.5,
-      Palette.snow,
+      Scene.snow,
       scale: scale,
     );
 
@@ -527,7 +528,7 @@ class Cabin extends Scenery {
   void paintArt(Canvas canvas, double scale) {
     canvas.drawOval(
       const Rect.fromLTWH(4, 66, 78, 10),
-      GameStyle.fill(Palette.snowShadow),
+      GameStyle.fill(Scene.snowShadow),
     );
 
     // Chimney (the roof will cover its bottom).
@@ -535,23 +536,23 @@ class Cabin extends Scenery {
       canvas,
       const Rect.fromLTWH(52, 12, 10, 20),
       2,
-      Palette.rockDark,
+      Scene.rockDark,
       scale: scale,
     );
     GameStyle.roundRect(
       canvas,
       const Rect.fromLTWH(50, 9, 14, 6),
       3,
-      Palette.snowHighlight,
+      Scene.snowHighlight,
       scale: scale,
     );
 
     // Log walls.
     const walls = Rect.fromLTWH(12, 34, 56, 36);
-    canvas.drawRect(walls, GameStyle.fill(Palette.wood));
+    canvas.drawRect(walls, GameStyle.fill(Scene.wood));
     final log = GameStyle.stroke(
       scale: scale,
-      color: Palette.woodDark,
+      color: Scene.woodDark,
       width: GameStyle.outline * 0.6,
     );
     for (var y = walls.top + 7; y < walls.bottom; y += 7) {
@@ -599,9 +600,9 @@ class Cabin extends Scenery {
     ], 6);
     canvas.drawPath(
       roof.shift(const Offset(0, 3)),
-      GameStyle.fill(Palette.snowShadow),
+      GameStyle.fill(Scene.snowShadow),
     );
-    GameStyle.shape(canvas, roof, Palette.snowHighlight, scale: scale);
+    GameStyle.shape(canvas, roof, Scene.snowHighlight, scale: scale);
 
     // Smoke puffs drifting up from the chimney.
     for (var i = 0; i < 3; i++) {
@@ -611,7 +612,7 @@ class Cabin extends Scenery {
       canvas.drawCircle(
         c,
         r,
-        Paint()..color = Palette.snowHighlight.withValues(alpha: 1 - p),
+        Paint()..color = Scene.snowHighlight.withValues(alpha: 1 - p),
       );
       canvas.drawCircle(
         c,

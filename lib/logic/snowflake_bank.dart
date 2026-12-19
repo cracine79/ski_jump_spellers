@@ -1,4 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Goes up by one whenever snowflakes are earned or spent, so anything
+/// showing the count (the start screen's Shop button) can read it again.
+final ValueNotifier<int> snowflakesChanged = ValueNotifier(0);
 
 /// The lifetime total of snowflakes, kept between runs.
 ///
@@ -28,6 +33,7 @@ class DeviceSnowflakeBank implements SnowflakeBank {
     final prefs = await SharedPreferences.getInstance();
     final newTotal = (prefs.getInt(key) ?? 0) + count;
     await prefs.setInt(key, newTotal);
+    snowflakesChanged.value++;
     return newTotal;
   }
 }
@@ -43,5 +49,9 @@ class MemorySnowflakeBank implements SnowflakeBank {
   Future<int> total() async => _total;
 
   @override
-  Future<int> add(int count) async => _total += count;
+  Future<int> add(int count) async {
+    _total += count;
+    snowflakesChanged.value++;
+    return _total;
+  }
 }

@@ -5,6 +5,7 @@ import 'package:flame/components.dart';
 
 import '../ski_game.dart';
 import '../theme.dart';
+import '../../logic/themes.dart';
 
 /// The snowy ridge (cornice) the jumps are built into. It spans the whole
 /// width of the mountain, and past its crest there's only sky and mist,
@@ -56,8 +57,8 @@ class Ridge extends Component with HasGameReference<SkiGame> {
       face,
       Paint()
         ..shader = Gradient.linear(Offset(0, baseY), Offset(0, crestY), [
-          Palette.snowShade,
-          Palette.snowHighlight,
+          Scene.snowShade,
+          Scene.snowHighlight,
         ]),
     );
     // Wind ripples across the face.
@@ -66,7 +67,7 @@ class Ridge extends Component with HasGameReference<SkiGame> {
       canvas.drawLine(
         Offset(0, y),
         Offset(w, y),
-        GameStyle.stroke(color: Palette.snowShadow, width: 2 / dCrest),
+        GameStyle.stroke(color: Scene.snowShadow, width: 2 / dCrest),
       );
     }
 
@@ -84,11 +85,11 @@ class Ridge extends Component with HasGameReference<SkiGame> {
     for (final c in centers) {
       canvas.drawCircle(c, r, outline);
     }
-    final shade = GameStyle.fill(Palette.snowShadow);
+    final shade = GameStyle.fill(Scene.snowShadow);
     for (final c in centers) {
       canvas.drawCircle(c + Offset(0, r * 0.35), r, shade);
     }
-    final snow = GameStyle.fill(Palette.snowHighlight);
+    final snow = GameStyle.fill(Scene.snowHighlight);
     for (final c in centers) {
       canvas.drawCircle(c, r, snow);
     }
@@ -109,10 +110,10 @@ class Ridge extends Component with HasGameReference<SkiGame> {
           Offset(0, top),
           Offset(0, bottom),
           [
-            Palette.sky.withValues(alpha: fade),
-            Palette.skyLight.withValues(alpha: fade),
-            Palette.sunsetPeach.withValues(alpha: fade),
-            Palette.snowHighlight.withValues(alpha: fade),
+            Scene.sky.withValues(alpha: fade),
+            Scene.skyLight.withValues(alpha: fade),
+            Scene.horizon.withValues(alpha: fade),
+            Scene.snowHighlight.withValues(alpha: fade),
           ],
           [0, 0.45, 0.8, 1],
         ),
@@ -120,7 +121,7 @@ class Ridge extends Component with HasGameReference<SkiGame> {
 
     // Soft mist puffs drifting along just above the crest.
     final mist = Paint()
-      ..color = Palette.snowHighlight.withValues(alpha: 0.85 * fade)
+      ..color = Scene.snowHighlight.withValues(alpha: 0.85 * fade)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
     final t = game.time;
     final puff = max(28.0, (bottom - top) * 0.18);

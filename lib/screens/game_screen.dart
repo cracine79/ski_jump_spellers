@@ -121,7 +121,7 @@ class _GameScreenState extends State<GameScreen> {
       (runs) => _badgeFacts(runs, stars: starsNow, snowflakes: snowflakes),
     );
     final run = HighScore(
-      score: _stats.score,
+      score: _stats.totalScore,
       words: _stats.courseLength,
       characterId: AppSettings.character.id,
       date: DateTime.now(),

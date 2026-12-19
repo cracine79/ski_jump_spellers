@@ -5,6 +5,7 @@ import 'package:flame/components.dart';
 
 import '../ski_game.dart';
 import '../theme.dart';
+import '../../logic/themes.dart';
 
 /// The snowy slope, drawn in perspective:
 ///  - the groomed run narrowing toward the top, shaded blue at its edges
@@ -65,15 +66,12 @@ class SnowBackground extends Component with HasGameReference<SkiGame> {
     // Off-piste snow, then the run as a trapezoid (narrow at the top).
     canvas.drawRect(
       Rect.fromLTRB(0, top, w, bottom),
-      GameStyle.fill(Palette.snowShade),
+      GameStyle.fill(Scene.snowShade),
     );
-    canvas.drawPath(
-      _band(-1, 1, hw, top, bottom),
-      GameStyle.fill(Palette.snow),
-    );
+    canvas.drawPath(_band(-1, 1, hw, top, bottom), GameStyle.fill(Scene.snow));
 
     // Blue shading towards each edge of the run, in soft steps.
-    final shade = GameStyle.fill(Palette.snowShade.withValues(alpha: 0.35));
+    final shade = GameStyle.fill(Scene.snowShade.withValues(alpha: 0.35));
     for (final inner in [0.72, 0.84, 0.93]) {
       canvas.drawPath(_band(-1, -inner, hw, top, bottom), shade);
       canvas.drawPath(_band(inner, 1, hw, top, bottom), shade);
@@ -87,24 +85,27 @@ class SnowBackground extends Component with HasGameReference<SkiGame> {
       Rect.fromLTWH(0, top, w, h * 0.45),
       Paint()
         ..shader = Gradient.linear(Offset(0, top), Offset(0, top + h * 0.45), [
-          Palette.snowShadow.withValues(alpha: 0.45),
-          Palette.snowShadow.withValues(alpha: 0),
+          Scene.snowShadow.withValues(alpha: 0.45),
+          Scene.snowShadow.withValues(alpha: 0),
         ]),
     );
 
     _drawBanks(canvas, hw);
 
-    // Sunset glow on the horizon.
+    // The theme's glow on the horizon: a sunset, or the northern lights
+    // gently rippling (brighter and deeper by turns).
+    final ripple = Scene.glowShimmer ? sin(game.time * 0.9) : 0.0;
+    final shimmer = 1 + ripple * 0.25;
     canvas.drawRect(
-      Rect.fromLTWH(0, top, w, h * 0.3),
+      Rect.fromLTWH(0, top, w, h * (0.3 + ripple * 0.04)),
       Paint()
         ..shader = Gradient.linear(
           Offset(0, top),
           Offset(0, top + h * 0.3),
           [
-            Palette.sunsetPink.withValues(alpha: 0.4),
-            Palette.sunsetLilac.withValues(alpha: 0.12),
-            Palette.sunsetLilac.withValues(alpha: 0),
+            Scene.glowTop.withValues(alpha: Scene.glowTop.a * shimmer),
+            Scene.glowFade,
+            Scene.glowFade.withValues(alpha: 0),
           ],
           [0, 0.5, 1],
         ),
@@ -140,7 +141,7 @@ class SnowBackground extends Component with HasGameReference<SkiGame> {
           width: bw,
           height: bh,
         ),
-        GameStyle.fill(Palette.snowShadow.withValues(alpha: 0.8)),
+        GameStyle.fill(Scene.snowShadow.withValues(alpha: 0.8)),
       );
       canvas.drawOval(
         Rect.fromCenter(
@@ -148,7 +149,7 @@ class SnowBackground extends Component with HasGameReference<SkiGame> {
           width: bw * 0.85,
           height: bh * 0.75,
         ),
-        GameStyle.fill(Palette.snowHighlight),
+        GameStyle.fill(Scene.snowHighlight),
       );
     }
   }
@@ -168,7 +169,7 @@ class SnowBackground extends Component with HasGameReference<SkiGame> {
         ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r)
         ..quadraticBezierTo(c.dx, c.dy, c.dx - r, c.dy)
         ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r);
-      canvas.drawPath(star, GameStyle.fill(Palette.snowHighlight));
+      canvas.drawPath(star, GameStyle.fill(Scene.snowHighlight));
     }
   }
 
@@ -196,11 +197,11 @@ class SnowBackground extends Component with HasGameReference<SkiGame> {
     for (final (c, r) in circles) {
       canvas.drawCircle(c, r, outline);
     }
-    final shadow = GameStyle.fill(Palette.snowShadow);
+    final shadow = GameStyle.fill(Scene.snowShadow);
     for (final (c, r) in circles) {
       canvas.drawCircle(c + Offset(0, r * 0.3), r, shadow);
     }
-    final snow = GameStyle.fill(Palette.snowHighlight);
+    final snow = GameStyle.fill(Scene.snowHighlight);
     for (final (c, r) in circles) {
       canvas.drawCircle(c, r, snow);
     }

@@ -85,6 +85,13 @@ flutter:
     # The obstacles (made by tools/build_obstacle_sheet.py).
     - assets/characters/Obstacles/obstacle_sheet.png
     - assets/characters/Obstacles/obstacle_sheet.json
+    # Each Shop theme's own obstacles (tools/build_theme_obstacles.py).
+    - assets/characters/Obstacles/themes/northern_lights_sheet.png
+    - assets/characters/Obstacles/themes/northern_lights_sheet.json
+    - assets/characters/Obstacles/themes/candyland_sheet.png
+    - assets/characters/Obstacles/themes/candyland_sheet.json
+    - assets/characters/Obstacles/themes/dinosaur_sheet.png
+    - assets/characters/Obstacles/themes/dinosaur_sheet.json
     # The landing patches (made by tools/build_landing_sheet.py).
     - assets/landings/landing_sheet.png
     - assets/landings/landing_sheet.json

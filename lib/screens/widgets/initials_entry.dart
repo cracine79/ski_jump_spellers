@@ -5,7 +5,8 @@ import '../../logic/high_scores.dart';
 import '../../services/sound_effects.dart';
 import 'storybook.dart';
 
-/// "Enter your initials!": three big letter boxes and an A–Z keypad, like
+/// "Enter your initials!": three big letter boxes (fill 1, 2 or all 3)
+/// and an A–Z keypad, like
 /// an arcade high score table. Shown on the results when a run makes the
 /// board. Starts with the last initials used (if any), so a returning
 /// player can just tap Save.
@@ -48,8 +49,9 @@ class _InitialsEntryState extends State<InitialsEntry>
     super.dispose();
   }
 
-  bool get _full => _letters.length == Initials.length;
-  bool get _blocked => _full && !Initials.isAllowed(_letters);
+  /// At least one letter in: ready to save.
+  bool get _ready => _letters.isNotEmpty;
+  bool get _blocked => _ready && !Initials.isAllowed(_letters);
 
   void _type(String letter) {
     MenuSounds.tap();
@@ -154,9 +156,9 @@ class _InitialsEntryState extends State<InitialsEntry>
                       _keypad(),
                       const SizedBox(height: 14),
                       Opacity(
-                        opacity: _full && !_blocked ? 1 : 0.4,
+                        opacity: _ready && !_blocked ? 1 : 0.4,
                         child: IgnorePointer(
-                          ignoring: !_full || _blocked,
+                          ignoring: !_ready || _blocked,
                           child: ChunkyButton(
                             label: 'Save',
                             color: Palette.pine,

@@ -105,9 +105,11 @@ class Animation:
     reverse: bool = False  # The strip is drawn last frame first.
 
 
-def animations(files: dict[str, str], wipeout_rows: int) -> list[Animation]:
+def animations(
+    files: dict[str, str], wipeout_rows: int, backflip_right_to_left: bool = True
+) -> list[Animation]:
     """Every character has the same animations; only the file names (and
-    how the wipeout strip is laid out) differ."""
+    how the wipeout and backflip strips are laid out) differ."""
     return [
         Animation("glide_cycle", files["glide_cycle"], 3, GROUND),
         Animation("turn_left", files["turn_left"], 1, GROUND),
@@ -119,9 +121,10 @@ def animations(files: dict[str, str], wipeout_rows: int) -> list[Animation]:
         Animation("finish_stop", "finish_stop.png", 4, GROUND),
         Animation("wipeout", "wipeout.png", 6, GROUND_LOW, rows=wipeout_rows),
         Animation("spin360", "360spin.png", 8, AIR),
-        # backflip.png runs right to left: the launch (arms up, stretched
-        # out) is on the right, the tuck ready to land on the left.
-        Animation("backflip", "backflip.png", 8, AIR, reverse=True),
+        # backflip.png usually runs right to left: the launch (arms up,
+        # stretched out) is on the right, the tuck ready to land on the
+        # left. Maple's runs left to right.
+        Animation("backflip", "backflip.png", 8, AIR, reverse=backflip_right_to_left),
         Animation("tail_grab", "tail_grab.png", 4, AIR),
         Animation("spread_eagle", "spread_eagle.png", 4, AIR),
         Animation("iron_cross", "iron_cross.png", 4, AIR),
@@ -314,6 +317,7 @@ CHARACTERS = {
                 "turn_right": "turning_right.png",
             },
             wipeout_rows=1,
+            backflip_right_to_left=False,
         ),
         helmet=maple_pink,
         jacket=maple_jacket,
@@ -481,6 +485,73 @@ def remove_edge_scraps(frame: Image.Image, left: int, right: int) -> None:
                     frame.putpixel((i % w, i // w), (0, 0, 0, 0))
 
 
+SEAM_WINDOW = 90  # A wiggly cut may stray this many pixels from its column.
+SEAM_STEP = 2  # ...moving at most this many pixels sideways per row.
+
+
+def find_seam(mask: Image.Image, column: int) -> list[int]:
+    """A cut from top to bottom near [column] that crosses as few visible
+    pixels as it can, wiggling around skis and poles that reach into the
+    neighbouring frame. Returns its x in each row."""
+    w, h = mask.size
+    data = mask.tobytes()
+    lo, hi = max(1, column - SEAM_WINDOW), min(w - 1, column + SEAM_WINDOW)
+    xs = range(lo, hi + 1)
+    # A tiny cost for straying keeps the cut straight where it can be.
+    stray = {x: abs(x - column) * 0.001 for x in xs}
+    cost = {x: (data[x] > 0) + stray[x] for x in xs}
+    back: list[dict[int, int]] = []
+    for y in range(1, h):
+        row, came, nxt = y * w, {}, {}
+        for x in xs:
+            best = min(
+                range(max(lo, x - SEAM_STEP), min(hi, x + SEAM_STEP) + 1),
+                key=lambda px: cost[px],
+            )
+            came[x] = best
+            nxt[x] = cost[best] + (data[row + x] > 0) + stray[x]
+        back.append(came)
+        cost = nxt
+    x = min(xs, key=lambda px: cost[px])
+    seam = [x]
+    for came in reversed(back):
+        x = came[x]
+        seam.append(x)
+    return seam[::-1]
+
+
+def remove_seam_scraps(frame: Image.Image, seams: list[list[int]]) -> None:
+    """Like [remove_edge_scraps], but for pieces cut out along wiggly
+    seams: erases small bits touching a seam (scraps of the neighbour)."""
+    w, h = frame.size
+    alpha = frame.getchannel("A").tobytes()
+    visible = lambda i: alpha[i] > VISIBLE_ALPHA
+    limit = int(sum(1 for a in alpha if a > VISIBLE_ALPHA) * EDGE_SCRAP)
+    seen: set[int] = set()
+    starts = [
+        y * w + min(w - 1, max(0, x + dx))
+        for seam in seams
+        for y, x in enumerate(seam)
+        for dx in (-1, 0, 1)
+    ]
+    for start in starts:
+        if start in seen or not visible(start):
+            continue
+        piece, stack = [start], [start]
+        seen.add(start)
+        while stack and len(piece) <= limit:
+            i = stack.pop()
+            for n in (i - 1, i + 1, i - w, i + w):
+                if 0 <= n < w * h and n not in seen and visible(n) and \
+                        abs(n % w - i % w) <= 1:
+                    seen.add(n)
+                    piece.append(n)
+                    stack.append(n)
+        if len(piece) <= limit:
+            for i in piece:
+                frame.putpixel((i % w, i // w), (0, 0, 0, 0))
+
+
 CELL = 4  # Shapes are found on a grid of 4 × 4 pixel cells (much faster).
 
 
@@ -592,13 +663,24 @@ def slice_file(anim: Animation) -> list[Image.Image]:
             raise SheetError(f"{label}: {e}") from None
         if shapes is None:
             # Some characters touch: cut between them at the emptiest columns.
+            # The cuts wiggle around skis and poles that overlap.
             row_mask = mask.crop((0, y0, strip.width, y1))
             spans, _ = split(profile(row_mask, "x"), per_row, label)
+            rw, rh = row.size
+            seams = [[0] * rh] + [find_seam(row_mask, x0) for x0, _ in spans[1:]]
+            seams.append([rw] * rh)
             shapes = []
-            for x0, x1 in spans:
+            for left, right in zip(seams, seams[1:]):
+                keep = Image.new("L", row.size)
+                d = ImageDraw.Draw(keep)
+                for y in range(rh):
+                    if right[y] > left[y]:
+                        d.line([(left[y], y), (right[y] - 1, y)], fill=255)
                 piece = Image.new("RGBA", row.size)
-                piece.paste(row.crop((x0, 0, x1, row.height)), (x0, 0))
-                remove_edge_scraps(piece, x0, x1 - 1)
+                piece.paste(row, (0, 0), keep)
+                remove_seam_scraps(
+                    piece, [s for s in (left, right) if 0 < s[0] < rw]
+                )
                 shapes.append(piece)
         for frame in shapes:
             # 2. Trim to the visible pixels.

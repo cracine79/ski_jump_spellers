@@ -34,6 +34,11 @@ abstract final class LogoColors {
     bottom: Color(0xFF34B54A),
     edge: Color(0xFF217A33),
   );
+  static const gold = GlossColors(
+    top: Color(0xFFFFD84A),
+    bottom: Color(0xFFF5A623),
+    edge: Color(0xFFB36B12),
+  );
   static const grey = GlossColors(
     top: Color(0xFFB9BED6),
     bottom: Color(0xFF8A90B0),

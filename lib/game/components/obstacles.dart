@@ -15,6 +15,7 @@ import '../ski_game.dart';
 import '../theme.dart';
 import 'popup_text.dart';
 import 'snowflake_art.dart';
+import '../../logic/themes.dart';
 
 /// The obstacles in the lanes: rocks, snowmen, logs, ice, stumps and SLOW
 /// signs.
@@ -36,6 +37,9 @@ class ObstacleField extends Component with HasGameReference<SkiGame> {
   final ObstaclePlanner planner;
   final List<_Obstacle> _obstacles = [];
   late ObstacleSheet _sheet;
+
+  /// The Shop theme's own obstacles, if it has any (see [_art]).
+  ObstacleSheet? _themed;
 
   double? _blockFrom;
   double? _roundBaseZ;
@@ -70,6 +74,12 @@ class ObstacleField extends Component with HasGameReference<SkiGame> {
   @override
   Future<void> onLoad() async {
     _sheet = ObstacleSheet.loaded ?? await ObstacleSheet.load();
+    final theme = ActiveTheme.current.value;
+    if (theme.ownObstacles) {
+      _themed =
+          ObstacleSheet.loadedTheme(theme.id) ??
+          await ObstacleSheet.forTheme(theme.id);
+    }
     game.world.add(_ObstaclesInFront(this));
   }
 
@@ -183,11 +193,31 @@ class ObstacleField extends Component with HasGameReference<SkiGame> {
 
   /// Whether the skier, at its current spot, overlaps obstacle [o]'s
   /// hitbox (a bit narrower than the picture, from the debug panel).
+  /// The picture to draw for [kind] (bumped or not), and the sheet it's
+  /// on: the theme's own if it has one for [kind] (an igloo instead of
+  /// the snowman), otherwise the classic one.
+  (ObstacleSheet, String) _art(ObstacleKind kind, {bool hit = false}) {
+    final themed = _themed;
+    if (themed != null && themed.frames.containsKey(kind.frame)) {
+      final bumped = '${kind.frame}_hit';
+      return (
+        themed,
+        hit && themed.frames.containsKey(bumped) ? bumped : kind.frame,
+      );
+    }
+    return (_sheet, hit ? (kind.hit ?? kind.frame) : kind.frame);
+  }
+
+  /// True when the theme has its own picture for [kind].
+  bool _isThemed(ObstacleKind kind) =>
+      _themed?.frames.containsKey(kind.frame) ?? false;
+
   bool _touches(_Obstacle o) {
     final lane = game.laneWidth;
     final x = game.screenX(game.laneWorldX(o.spot.lane), 1);
     final hitbox = DebugTweaks.obstacleHitbox.value / 100;
-    final half = _sheet.widthInLanes(o.spot.kind.frame) / 2 * hitbox;
+    final (sheet, frame) = _art(o.spot.kind);
+    final half = sheet.widthInLanes(frame) / 2 * hitbox;
     return (x - game.skier.x).abs() < (half + skierHalfWidth) * lane;
   }
 
@@ -219,8 +249,9 @@ class ObstacleField extends Component with HasGameReference<SkiGame> {
 
     // How the obstacle reacts.
     switch (kind) {
-      case ObstacleKind.snowman:
-        // The head pops off and rolls away.
+      case ObstacleKind.snowman when !_isThemed(kind):
+        // The head pops off and rolls away. (A theme's own obstacle, like
+        // the igloo, has its own bumped picture instead.)
         final headY =
             ground.dy -
             _sheet.frame('snowman').source.height /
@@ -322,14 +353,14 @@ class ObstacleField extends Component with HasGameReference<SkiGame> {
       final lanePx = game.laneWidth / d;
       final ground = _groundSpot(o.spot, d);
       final kind = o.spot.kind;
-      final frame = o.hit ? (kind.hit ?? kind.frame) : kind.frame;
+      final (sheet, frame) = _art(kind, hit: o.hit);
 
       // A soft shadow (the ice lies flat, so it has none).
       if (kind != ObstacleKind.ice) {
-        final w = _sheet.widthInLanes(kind.frame) * 0.7 * lanePx;
+        final w = sheet.widthInLanes(_art(kind).$2) * 0.7 * lanePx;
         canvas.drawOval(
           Rect.fromCenter(center: ground, width: w, height: w * 0.24),
-          Paint()..color = Palette.snowShadow.withValues(alpha: 0.75),
+          Paint()..color = Scene.snowShadow.withValues(alpha: 0.75),
         );
       }
 
@@ -338,13 +369,7 @@ class ObstacleField extends Component with HasGameReference<SkiGame> {
       if (o.hit && o.hitTime < 0.4) {
         angle = sin(o.hitTime * 40) * 0.08 * (1 - o.hitTime / 0.4);
       }
-      _sheet.render(
-        canvas,
-        frame,
-        at: ground,
-        lanePixels: lanePx,
-        angle: angle,
-      );
+      sheet.render(canvas, frame, at: ground, lanePixels: lanePx, angle: angle);
     }
   }
 }
@@ -428,7 +453,7 @@ class RollingHead extends Component with HasGameReference<SkiGame> {
         width: radius * 1.6,
         height: radius * 0.4,
       ),
-      Paint()..color = Palette.snowShadow.withValues(alpha: 0.7 * fade),
+      Paint()..color = Scene.snowShadow.withValues(alpha: 0.7 * fade),
     );
     sheet.render(
       canvas,
@@ -532,7 +557,7 @@ class LooseSnowflake extends Component with HasGameReference<SkiGame> {
         width: r * 1.4,
         height: r * 0.4,
       ),
-      Paint()..color = Palette.snowShadow.withValues(alpha: 0.6 * _fade),
+      Paint()..color = Scene.snowShadow.withValues(alpha: 0.6 * _fade),
     );
     paintSnowflake(
       canvas,
@@ -576,12 +601,12 @@ class SnowPuff extends Component with HasGameReference<SkiGame> {
       canvas.drawCircle(
         spot,
         r,
-        Paint()..color = Palette.snowShadow.withValues(alpha: 0.6 * (1 - p)),
+        Paint()..color = Scene.snowShadow.withValues(alpha: 0.6 * (1 - p)),
       );
       canvas.drawCircle(
         spot.translate(0, -r * 0.15),
         r * 0.85,
-        Paint()..color = Palette.snowHighlight.withValues(alpha: 1 - p),
+        Paint()..color = Scene.snowHighlight.withValues(alpha: 1 - p),
       );
     }
   }

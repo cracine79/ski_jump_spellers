@@ -15,6 +15,7 @@ class RunStats extends ChangeNotifier {
     this.courseLength = GameSettings.wordsPerCourse,
     this.startingLives = GameSettings.startingLives,
     this.pointsPerWord = GameSettings.pointsPerWord,
+    this.pointsPerSnowflake = GameSettings.pointsPerSnowflake,
     this.snowflakeBonus = GameSettings.snowflakeBonus,
     this.snowflakeBonusPerStreak = GameSettings.snowflakeBonusPerStreak,
     this.streakBonusStep = GameSettings.streakBonusStep,
@@ -33,6 +34,7 @@ class RunStats extends ChangeNotifier {
   final int courseLength;
   final int startingLives;
   final int pointsPerWord;
+  final int pointsPerSnowflake;
   final int snowflakeBonus, snowflakeBonusPerStreak;
   final int streakBonusStep;
   final int maxStreakBonus;
@@ -43,8 +45,22 @@ class RunStats extends ChangeNotifier {
   int _lives;
   int get lives => _lives;
 
+  /// Points from spelling: right answers and their streak bonus. (The
+  /// stars are worked out from this.)
   int _score = 0;
   int get score => _score;
+
+  /// Slope snowflakes picked up and still kept (snowflakes lost in a
+  /// crash come off; jump bonuses don't count).
+  int get slopeSnowflakesKept => max(0, _snowflakesEarned - _bonusSnowflakes);
+
+  /// Points from snowflakes: [pointsPerSnowflake] for each slope
+  /// snowflake kept.
+  int get snowflakePoints => slopeSnowflakesKept * pointsPerSnowflake;
+
+  /// The run's score, shown at the top and on the high score boards:
+  /// spelling points plus snowflake points.
+  int get totalScore => _score + snowflakePoints;
 
   /// Snowflakes earned this run: picked up on the slope, plus bonuses
   /// for right jumps. This is the number that gets saved.

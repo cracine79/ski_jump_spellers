@@ -98,7 +98,7 @@ const List<SkiCharacter> characters = [
   ),
   SkiCharacter(
     id: 'moose',
-    name: 'Maple the Moose',
+    name: 'Maple',
     starsNeeded: 30,
     emoji: '🫎',
     artFolder: 'assets/characters/Maple/',

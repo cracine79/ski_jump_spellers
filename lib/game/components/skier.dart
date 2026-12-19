@@ -9,6 +9,7 @@ import '../ski_game.dart';
 import '../skier_moves.dart';
 import '../skier_sheet.dart';
 import '../theme.dart';
+import '../../logic/themes.dart';
 
 /// What the skier is doing, which decides the animation.
 enum SkierPose {
@@ -420,7 +421,7 @@ class Skier extends PositionComponent with HasGameReference<SkiGame> {
         width: 56 * shrink,
         height: 20 * shrink,
       ),
-      GameStyle.fill(Palette.snowShadow),
+      GameStyle.fill(Scene.snowShadow),
     );
 
     // Sliding across the ice, or wriggling in the fence.
@@ -468,14 +469,14 @@ class Skier extends PositionComponent with HasGameReference<SkiGame> {
       ..cubicTo(28, 52, 44, 54, 48, 64)
       ..cubicTo(60, 60, 74, 72, 72, _skiBottom + 4)
       ..close();
-    GameStyle.shape(canvas, mound, Palette.snowHighlight);
+    GameStyle.shape(canvas, mound, Scene.snowHighlight);
     // A few blue shadow puffs on the mound.
     for (final (x, y, r) in [
       (8.0, 84.0, 7.0),
       (36.0, 78.0, 6.0),
       (56.0, 88.0, 6.0),
     ]) {
-      canvas.drawCircle(Offset(x, y), r, GameStyle.fill(Palette.snowShade));
+      canvas.drawCircle(Offset(x, y), r, GameStyle.fill(Scene.snowShade));
     }
     canvas.restore();
   }

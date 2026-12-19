@@ -101,4 +101,19 @@ void main() {
     expect(stats.finishedCourse, isFalse);
     expect(stats.courseComplete, isFalse);
   });
+
+  test('slope snowflakes kept are worth 2 points each; bonuses are not', () {
+    final stats = RunStats()
+      ..earnSnowflakes(10) // Picked up on the slope.
+      ..earnSnowflakes(6, jumpBonus: true) // For a right answer.
+      ..recordCorrect();
+    expect(stats.slopeSnowflakesKept, 10);
+    expect(stats.snowflakePoints, 20);
+    expect(stats.totalScore, stats.score + 20);
+
+    // A crash knocks some loose: they come off the score too.
+    stats.loseSnowflakes(4);
+    expect(stats.slopeSnowflakesKept, 6);
+    expect(stats.totalScore, stats.score + 12);
+  });
 }

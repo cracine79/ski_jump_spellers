@@ -8,12 +8,14 @@ import 'logic/app_settings.dart';
 import 'logic/word_lists.dart';
 import 'screens/start_screen.dart';
 import 'services/music.dart';
+import 'logic/themes.dart';
 
 Future<void> main() async {
   // Read the saved settings (sound, music, words per course) before
   // showing anything.
   WidgetsFlutterBinding.ensureInitialized();
   await AppSettings.load();
+  await ThemeShop.load(DeviceThemeStore());
   await WordLists.load();
   runApp(const SkiJumpSpellersApp());
   unawaited(Music.start());

@@ -49,7 +49,7 @@ class HighScore {
   /// Stars the run earned (0 to 3).
   final int stars;
 
-  /// The player's 3 letters, like "CJR" ('' if they skipped).
+  /// The player's 1 to 3 letters, like "CJR" ('' if they skipped).
   final String initials;
 
   /// The same run, with [initials].
@@ -217,8 +217,9 @@ abstract final class HighScores {
   }
 }
 
-/// Three letters for the high score board.
+/// One to three letters for the high score board.
 abstract final class Initials {
+  /// The most letters.
   static const int length = 3;
 
   /// Letters only, upper case, at most 3.
@@ -235,9 +236,10 @@ abstract final class Initials {
     'HOR', 'HOE', 'VAG', 'CNT', 'KUM', 'FAP', 'NAZ', 'SHT', 'DMN', 'NGR', //
   };
 
-  /// True for 3 letters that aren't on the blocked list.
+  /// True for 1 to 3 letters that aren't on the blocked list.
   static bool isAllowed(String initials) =>
-      initials.length == length &&
+      initials.isNotEmpty &&
+      initials.length <= length &&
       clean(initials) == initials &&
       !_blocked.contains(initials);
 }

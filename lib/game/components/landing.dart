@@ -7,6 +7,7 @@ import 'package:flame/components.dart';
 import '../landing_sheet.dart';
 import '../ski_game.dart';
 import '../theme.dart';
+import '../../logic/themes.dart';
 
 /// The landing after a jump, lying flat on the snow: a groomed run across
 /// the whole slope after a right answer, or a wide hazard patch under the
@@ -209,7 +210,7 @@ class LeafBurst extends Component with HasGameReference<SkiGame> {
         canvas.drawCircle(
           p,
           size * 0.45 * (1 + _t),
-          GameStyle.fill(Palette.snowHighlight.withValues(alpha: fade * 0.9)),
+          GameStyle.fill(Scene.snowHighlight.withValues(alpha: fade * 0.9)),
         );
       }
     }

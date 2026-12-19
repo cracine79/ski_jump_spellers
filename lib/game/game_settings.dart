@@ -106,16 +106,26 @@ abstract final class GameSettings {
   /// Points for each right answer.
   static const int pointsPerWord = 100;
 
+  /// Points for each snowflake picked up on the slope and kept (not the
+  /// bonus snowflakes for right answers: those already come from
+  /// spelling). Kept small so spelling stays what matters most: on a
+  /// 5-word run, every snowflake adds about a third of a perfect
+  /// spelling score.
+  static const int pointsPerSnowflake = 2;
+
   // ── Stars for a run (see RunRating) ─────────────────────────────
 
   /// A run's rating mixes how well the words went (points, out of the
   /// most possible) and snowflakes (out of the most there were to get).
   /// This is the points' share; the snowflakes' share is the rest.
-  static const double starPointsWeight = 0.6;
+  static const double starPointsWeight = 0.8;
 
   /// Rating needed for 2 stars and for 3 (0 to 1). Only a finished course
   /// earns any stars; 3 also needs at least [threeStarMinWords] words.
-  static const double twoStarRating = 0.70, threeStarRating = 0.90;
+  /// With spelling at 80%: every word right plus 40% of the slope's
+  /// snowflakes is 3 stars (0.8 + 0.2 × 0.4 = 0.88); one word wrong
+  /// can't reach 3 even with every snowflake.
+  static const double twoStarRating = 0.55, threeStarRating = 0.88;
   static const int threeStarMinWords = 5;
 
   // ── Snowflakes to collect ──────────────────────────────────────

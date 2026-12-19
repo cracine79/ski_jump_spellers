@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart' show EdgeInsets, Size;
 
+import '../logic/themes.dart';
+
 /// Where everything goes on the start screen, worked out from the screen
 /// size and the background picture, so the skier stands exactly on the
 /// picture's hill on any screen.
@@ -7,7 +9,10 @@ import 'package:material_ui/material_ui.dart' show EdgeInsets, Size;
 /// Top quarter: the logo. Middle: the skier on the hill. Bottom: the
 /// Play button, the row of small buttons, and the credits.
 class StartLayout {
-  StartLayout(this.size, this.padding);
+  StartLayout(this.size, this.padding, {this.art = BackgroundArt.classic});
+
+  /// The theme's background picture (see [GameTheme.art]).
+  final BackgroundArt art;
 
   /// The whole screen, and the notch / home bar areas (safe area).
   final Size size;
@@ -36,11 +41,11 @@ class StartLayout {
     return (top + bottom) / 2;
   }
 
-  /// The background picture, its size in pixels, and how far down it the
-  /// top of the hill is (0 = top, 1 = bottom): the snow just below the
-  /// hill's thick outline, measured in the middle of the picture. The
-  /// hill is a dome, so away from the middle its top is lower: see
-  /// [hillDrop].
+  /// The classic background picture, its size in pixels, and how far
+  /// down it the top of the hill is (0 = top, 1 = bottom): the snow just
+  /// below the hill's thick outline, measured in the middle of the
+  /// picture. The hill is a dome, so away from the middle its top is
+  /// lower: see [hillDrop]. Each Shop theme has its own (see [art]).
   static const background = 'assets/Homepage/title/Background.png';
   static const Size backgroundSize = Size(852, 1846);
   static const double backgroundCrest = 0.66;
@@ -50,37 +55,54 @@ class StartLayout {
   /// the picture's width and height.
   static const double backgroundDome = 0.29;
 
-  /// The background is scaled to cover the whole screen, keeping its
-  /// shape. On a wider screen (an iPad) some of its top and bottom are
-  /// cut off.
-  double get backgroundScale {
+  /// The classic picture's scale: big enough to cover the whole screen,
+  /// keeping its shape. On a wider screen (an iPad) some of its top and
+  /// bottom are cut off.
+  double get _classicScale {
     final across = w / backgroundSize.width;
     final down = h / backgroundSize.height;
     return across > down ? across : down;
   }
 
-  double get backgroundHeight => backgroundSize.height * backgroundScale;
-  double get backgroundWidth => backgroundSize.width * backgroundScale;
-
-  /// Where the background's top edge goes (0 or above the screen).
-  /// When some has to be cut off, it's moved so the hill top lands about
-  /// 69% of the way down the screen, never leaving a gap at either edge.
-  double get backgroundTop {
-    final wanted = h * 0.69 - backgroundCrest * backgroundHeight;
-    final highest = h - backgroundHeight; // Bottom edge on the screen's.
+  /// Where the classic picture's hill top lands. When some of it has to
+  /// be cut off, it's moved so the hill top lands about 69% of the way
+  /// down the screen, never leaving a gap at either edge. Every theme's
+  /// hill top goes here too, so the buttons always fit below it.
+  double get crestY {
+    final height = backgroundSize.height * _classicScale;
+    final wanted = h * 0.69 - backgroundCrest * height;
+    final highest = h - height; // Bottom edge on the screen's.
     // (When the picture is exactly as tall as the screen, rounding can
     // put [highest] a hair above 0, and clamp() would throw.)
-    return wanted.clamp(highest < 0 ? highest : 0.0, 0.0);
+    final top = wanted.clamp(highest < 0 ? highest : 0.0, 0.0);
+    return top + backgroundCrest * height;
   }
 
-  /// The top of the hill, in the middle of the screen.
-  double get crestY => backgroundTop + backgroundCrest * backgroundHeight;
+  /// The theme's picture's scale: covering the screen, with its hill top
+  /// at [crestY]. A picture with less snow below its hill than the
+  /// classic one is made bigger (cutting off some of its sides and sky).
+  double get backgroundScale {
+    final size = art.size;
+    final cover = [
+      w / size.width,
+      h / size.height,
+      (h - crestY) / ((1 - art.crest) * size.height), // Snow to the bottom.
+      crestY / (art.crest * size.height), // Sky to the top.
+    ];
+    return cover.reduce((a, b) => a > b ? a : b);
+  }
+
+  double get backgroundHeight => art.size.height * backgroundScale;
+  double get backgroundWidth => art.size.width * backgroundScale;
+
+  /// Where the background's top edge goes (0 or above the screen).
+  double get backgroundTop => crestY - art.crest * backgroundHeight;
 
   /// How much lower the hill top is [dx] pixels right (or left) of the
   /// middle of the screen.
   double hillDrop(double dx) {
     final across = dx / backgroundWidth;
-    return backgroundDome * across * across * backgroundHeight;
+    return art.dome * across * across * backgroundHeight;
   }
 
   /// The skier's height: about 37% of the screen (less on wide screens,

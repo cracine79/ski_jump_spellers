@@ -4,15 +4,24 @@ import '../game/theme.dart';
 import '../game/debug_tweaks.dart';
 import '../logic/badges.dart';
 import '../logic/high_scores.dart';
+import '../game/word_manager.dart';
+import '../logic/word_lists.dart';
 import '../services/sound_effects.dart';
 import 'widgets/badge_medal.dart';
+import 'game_screen.dart';
 import 'widgets/high_score_boards.dart';
+import 'widgets/my_words.dart';
 import 'widgets/storybook.dart';
 
 /// Which tab the Trophies screen opens on.
-enum TrophiesTab { badges, highScores }
+enum TrophiesTab { myWords, badges, highScores }
 
-/// Two tabs: Badges and High Scores.
+/// Up to three tabs: My Words (only with a spelling list), Badges and
+/// High Scores. With a list it opens on My Words, which matters most in
+/// the week before a test; otherwise on Badges.
+///
+/// My Words: the list's progress (see [MyWordsPanel]), with a Practice
+/// button that starts a run.
 ///
 /// Badges: every badge, earned or not, on three shelves (Skiing,
 /// Spelling and Collecting). Ones not earned yet are grey with a hint
@@ -27,20 +36,28 @@ class TrophiesScreen extends StatefulWidget {
     super.key,
     this.badgeStore,
     this.highScoreStore,
-    this.initialTab = TrophiesTab.badges,
+    this.initialTab,
+    this.statsStore,
   });
 
   /// Where the badges and high scores are kept. Left out, the device.
   final BadgeStore? badgeStore;
   final HighScoreStore? highScoreStore;
-  final TrophiesTab initialTab;
+
+  /// Left out: My Words with a spelling list, Badges without.
+  final TrophiesTab? initialTab;
+
+  /// Where the player's word results are read (tests pass their own).
+  final WordStatsStore? statsStore;
 
   @override
   State<TrophiesScreen> createState() => _TrophiesScreenState();
 }
 
 class _TrophiesScreenState extends State<TrophiesScreen> {
-  late TrophiesTab _tab = widget.initialTab;
+  late TrophiesTab _tab =
+      widget.initialTab ??
+      (WordLists.active != null ? TrophiesTab.myWords : TrophiesTab.badges);
   late final Future<Map<String, int>> _levels =
       (widget.badgeStore ?? DeviceBadgeStore()).levels();
   late final Future<List<HighScore>> _scores =
@@ -93,17 +110,23 @@ class _TrophiesScreenState extends State<TrophiesScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              _TabSwitch(
-                tab: _tab,
-                onChanged: (tab) {
-                  if (tab == _tab) return;
-                  MenuSounds.tap();
-                  setState(() => _tab = tab);
-                },
+              ListenableBuilder(
+                listenable: WordLists.activeId,
+                builder: (context, _) => _TabSwitch(
+                  tab: _tab,
+                  withMyWords: WordLists.active != null,
+                  onChanged: (tab) {
+                    if (tab == _tab) return;
+                    MenuSounds.tap();
+                    setState(() => _tab = tab);
+                  },
+                ),
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: _tab == TrophiesTab.badges
+                child: _tab == TrophiesTab.myWords
+                    ? _myWords()
+                    : _tab == TrophiesTab.badges
                     ? FutureBuilder<Map<String, int>>(
                         future: _levels,
                         builder: (context, snapshot) =>
@@ -123,6 +146,34 @@ class _TrophiesScreenState extends State<TrophiesScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _myWords() {
+    return ListProgressLoader(
+      statsStore: widget.statsStore,
+      builder: (context, progress) {
+        if (progress == null) {
+          return const Center(
+            child: CircularProgressIndicator(color: Colors.white),
+          );
+        }
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: MyWordsPanel(
+                progress: progress,
+                // Home stays underneath: back from the run goes home.
+                onPractice: () => Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(builder: (_) => const GameScreen()),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -173,9 +224,14 @@ class _TrophiesScreenState extends State<TrophiesScreen> {
 
 /// Two chunky pills: Badges and High Scores. The picked one is gold.
 class _TabSwitch extends StatelessWidget {
-  const _TabSwitch({required this.tab, required this.onChanged});
+  const _TabSwitch({
+    required this.tab,
+    required this.onChanged,
+    required this.withMyWords,
+  });
 
   final TrophiesTab tab;
+  final bool withMyWords;
   final ValueChanged<TrophiesTab> onChanged;
 
   @override
@@ -245,6 +301,8 @@ class _TabSwitch extends StatelessWidget {
         ),
         child: Row(
           children: [
+            if (withMyWords)
+              pill(TrophiesTab.myWords, Icons.flag_rounded, 'My Words'),
             pill(TrophiesTab.badges, Icons.military_tech_rounded, 'Badges'),
             pill(
               TrophiesTab.highScores,

@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 
 import '../ski_game.dart';
-import '../theme.dart';
+import '../../logic/themes.dart';
 
 /// The trail the player's skis leave in the snow: two grooves, each a
 /// lavender shadow line with a thin white ridge beside it.
@@ -19,13 +19,13 @@ class SkiTracks extends Component with HasGameReference<SkiGame> {
   final List<(double, double, double)?> _points = [];
 
   static final _groove = Paint()
-    ..color = Palette.snowShadow
+    ..color = Scene.snowShadow
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
 
   static final _ridge = Paint()
-    ..color = Palette.snowHighlight
+    ..color = Scene.snowHighlight
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;

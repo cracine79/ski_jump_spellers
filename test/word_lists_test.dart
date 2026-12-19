@@ -9,6 +9,9 @@ import 'package:ski_jump_spellers/logic/word_lists.dart';
 import 'package:ski_jump_spellers/models/word_list.dart';
 import 'package:ski_jump_spellers/screens/settings_screen.dart';
 import 'package:ski_jump_spellers/screens/start_screen.dart';
+import 'package:ski_jump_spellers/screens/trophies_screen.dart';
+import 'package:ski_jump_spellers/logic/badges.dart';
+import 'package:ski_jump_spellers/logic/high_scores.dart';
 import 'package:ski_jump_spellers/screens/widgets/my_words.dart';
 import 'package:ski_jump_spellers/screens/widgets/results_panel.dart';
 import 'package:ski_jump_spellers/logic/run_stats.dart';
@@ -359,19 +362,23 @@ void main() {
       expect(WordLists.lists.value, isEmpty);
     });
 
-    testWidgets('My Words: only with a list; opens the mountain pop-up', (
-      tester,
-    ) async {
+    testWidgets('My Words: a Trophies tab, only with a list', (tester) async {
       tester.view.physicalSize = const Size(402 * 3, 874 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
 
-      // The built-in words: no My Words button.
+      // The built-in words: Trophies opens on Badges, with no My Words.
       await tester.pumpWidget(
-        const MaterialApp(home: StartScreen(animate: false)),
+        MaterialApp(
+          home: TrophiesScreen(
+            badgeStore: MemoryBadgeStore(),
+            highScoreStore: MemoryHighScoreStore(),
+          ),
+        ),
       );
-      await tester.pump();
-      expect(find.byType(MyWordsButton), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('My Words'), findsNothing);
+      expect(find.byType(MountainClimb), findsNothing);
 
       final list = _list([
         'knife',
@@ -380,21 +387,20 @@ void main() {
       ], testDate: DateTime.now().add(const Duration(days: 3)));
       await WordLists.save(list);
       await WordLists.setActive(list.id);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(MyWordsButton), findsOneWidget);
-      expect(find.text('My Words'), findsWidgets);
 
-      // It fits on the screen, with its label in line with the others.
-      final button = tester.getRect(find.byType(MyWordsButton));
-      expect(button.left, greaterThanOrEqualTo(0));
-      expect(button.right, lessThanOrEqualTo(402));
-      double labelBottom(String label) =>
-          tester.getRect(find.text(label).first).bottom;
-      expect(labelBottom('My Words'), closeTo(labelBottom('Settings'), 1));
-
-      await tester.tap(find.byType(MyWordsButton));
+      // With a list, it opens on My Words.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TrophiesScreen(
+            badgeStore: MemoryBadgeStore(),
+            highScoreStore: MemoryHighScoreStore(),
+            statsStore: MemoryWordStatsStore(),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('My Words'), findsOneWidget);
       expect(find.text('WEEK 12'), findsWidgets);
       expect(find.text('3 sleeps until test day!'), findsOneWidget);
       expect(find.byType(MountainClimb), findsOneWidget);
@@ -402,11 +408,32 @@ void main() {
         expect(find.text(w), findsOneWidget);
       }
       expect(find.text('0 of 3 words mastered'), findsWidgets);
-      expect(find.text('PRACTISE!'), findsWidgets);
+      expect(find.text('PRACTICE!'), findsWidgets);
 
-      await tester.tap(find.byTooltip('Close'));
+      // Switching to Badges and back.
+      await tester.tap(find.bySemanticsLabel('Badges'));
       await tester.pumpAndSettle();
       expect(find.byType(MountainClimb), findsNothing);
+      await tester.tap(find.bySemanticsLabel('My Words'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MountainClimb), findsOneWidget);
+    });
+
+    testWidgets('the start screen has 4 buttons, with or without a list', (
+      tester,
+    ) async {
+      final list = _list(['knife', 'write', 'light']);
+      await WordLists.save(list);
+      await WordLists.setActive(list.id);
+      await tester.pumpWidget(
+        const MaterialApp(home: StartScreen(animate: false)),
+      );
+      await tester.pump();
+      expect(find.text('My Words'), findsNothing);
+      for (final b in ['Characters', 'Settings', 'Trophies']) {
+        expect(find.bySemanticsLabel(b), findsOneWidget);
+      }
+      expect(find.bySemanticsLabel(RegExp('^Shop')), findsOneWidget);
     });
 
     testWidgets('the results show words mastered this run', (tester) async {

@@ -75,10 +75,35 @@ class ObstacleSheet {
   /// Loads the sheet (only once; later calls get the same one).
   static Future<ObstacleSheet> load() => _loading ??= _load();
 
-  static Future<ObstacleSheet> _load() async {
-    final text = await rootBundle.loadString('${folder}obstacle_sheet.json');
+  static final Map<String, Future<ObstacleSheet?>> _themes = {};
+  static final Map<String, ObstacleSheet> _loadedThemes = {};
+
+  /// A theme's obstacles, if they have finished loading.
+  static ObstacleSheet? loadedTheme(String themeId) => _loadedThemes[themeId];
+
+  /// A Shop theme's own obstacles (assets/characters/Obstacles/themes/,
+  /// made by tools/build_theme_obstacles.py), or null if it has none (the
+  /// classic theme). Each picture is named after the classic obstacle it
+  /// replaces ("snowman"), its bumped version with "_hit" on the end.
+  static Future<ObstacleSheet?> forTheme(String themeId) =>
+      _themes[themeId] ??= () async {
+        try {
+          return _loadedThemes[themeId] = await _read(
+            '${folder}themes/',
+            '${themeId}_sheet',
+          );
+        } catch (_) {
+          return null;
+        }
+      }();
+
+  static Future<ObstacleSheet> _load() async =>
+      _loaded = await _read(folder, 'obstacle_sheet');
+
+  static Future<ObstacleSheet> _read(String dir, String name) async {
+    final text = await rootBundle.loadString('$dir$name.json');
     final json = jsonDecode(text) as Map<String, dynamic>;
-    final image = await Images(prefix: folder).load('obstacle_sheet.png');
+    final image = await Images(prefix: dir).load('$name.png');
     double n(Object? v) => (v as num).toDouble();
     final frames = {
       for (final e in (json['frames'] as Map<String, dynamic>).entries)
@@ -96,6 +121,6 @@ class ObstacleSheet {
           );
         }(),
     };
-    return _loaded = ObstacleSheet._(image, frames, n(json['pixelsPerLane']));
+    return ObstacleSheet._(image, frames, n(json['pixelsPerLane']));
   }
 }

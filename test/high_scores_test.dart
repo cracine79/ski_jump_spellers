@@ -155,7 +155,10 @@ void main() {
   test('initials are 3 letters, and rude ones are blocked', () {
     expect(Initials.clean('c.j-r!x'), 'CJR');
     expect(Initials.isAllowed('CJR'), isTrue);
-    expect(Initials.isAllowed('CJ'), isFalse);
+    expect(Initials.isAllowed('CJ'), isTrue); // 1 or 2 letters are fine.
+    expect(Initials.isAllowed('Z'), isTrue);
+    expect(Initials.isAllowed(''), isFalse);
+    expect(Initials.isAllowed('ABCD'), isFalse);
     expect(Initials.isAllowed('cjr'), isFalse); // Must be upper case.
     expect(Initials.isAllowed('ASS'), isFalse);
     expect(Initials.isAllowed('POP'), isTrue);
@@ -220,13 +223,13 @@ void main() {
     expect(find.text('Enter your initials!'), findsOneWidget);
     expect(find.text('#2 HIGH SCORE!'), findsWidgets);
 
-    // Save waits for all 3 letters.
-    await tester.tap(find.bySemanticsLabel('A'));
-    await tester.tap(find.bySemanticsLabel('B'));
-    await tester.pump();
+    // Save waits for at least one letter.
     await tester.tap(find.text('Save'), warnIfMissed: false);
     await tester.pump();
     expect(typed, isEmpty);
+    await tester.tap(find.bySemanticsLabel('A'));
+    await tester.tap(find.bySemanticsLabel('B'));
+    await tester.pump();
 
     // A mistake, fixed with Delete.
     await tester.tap(find.bySemanticsLabel('X'));
@@ -244,6 +247,16 @@ void main() {
       find.text('ABC · on the Medium board (10–14 words)'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('one letter is enough', (tester) async {
+    final typed = await showEntry(tester);
+    await tester.tap(find.bySemanticsLabel('Z'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(typed, ['Z']);
+    expect(find.text('Z · on the Medium board (10–14 words)'), findsOneWidget);
   });
 
   testWidgets('last time\'s initials are filled in; rude ones are refused', (

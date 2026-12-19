@@ -299,7 +299,9 @@ class _ResultsPanelState extends State<ResultsPanel>
                 icon: Icons.emoji_events_rounded,
                 color: Palette.orange,
                 label: 'Score',
-                value: '${stats.score}',
+                value: '${stats.totalScore}',
+                // Where it came from: spelling, then snowflakes.
+                note: '${stats.score} + ${stats.snowflakePoints} ❄',
               ),
             ),
             const SizedBox(width: 10),
