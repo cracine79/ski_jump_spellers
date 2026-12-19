@@ -96,6 +96,13 @@ class RunStats extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Obstacles bumped into this run.
+  int _obstaclesHit = 0;
+  int get obstaclesHit => _obstaclesHit;
+
+  /// Bumped into an obstacle.
+  void recordHit() => _obstaclesHit++;
+
   /// Snowflakes that reached the skier on the slope this run, picked up
   /// or missed (the most that could have been picked up). For the stars.
   int _snowflakesOffered = 0;
@@ -103,6 +110,13 @@ class RunStats extends ChangeNotifier {
 
   /// A snowflake on the slope reached the skier (picked up or not).
   void offerSnowflake() => _snowflakesOffered++;
+
+  /// Snowflakes on the slope that went past the skier this run.
+  int _snowflakesMissed = 0;
+  int get snowflakesMissed => _snowflakesMissed;
+
+  /// A snowflake on the slope went past without being picked up.
+  void missSnowflake() => _snowflakesMissed++;
 
   /// The score if every word in the course is spelled right.
   int get perfectScore {

@@ -8,14 +8,16 @@ import 'debug_panel.dart';
 import 'game_screen.dart';
 import 'settings_screen.dart';
 import 'start_layout.dart';
+import 'trophies_screen.dart';
 import 'widgets/my_words.dart';
 import 'widgets/start_widgets.dart';
 import 'widgets/glossy_button.dart';
 
 /// The first screen: the snowy mountain picture with light falling snow,
 /// the logo at the top, the skier on the hill in the middle, the Play,
-/// Characters, Settings and sound buttons at the bottom, and the credits
-/// under them.
+/// Characters, Settings, My Words (with a spelling list) and Trophies
+/// buttons at the bottom, and the credits under them. Sound on/off is a
+/// small button in the top corner.
 ///
 /// Everything is placed using [StartLayout], which knows where the hill
 /// is in the background picture, so the skier stands exactly on it.
@@ -134,73 +136,59 @@ class StartScreen extends StatelessWidget {
                 child: Center(
                   child: SizedBox(
                     width: (w * 0.84).clamp(0.0, small * 7),
-                    // Redrawn when sound effects or music are turned on
-                    // or off, and when the spelling list's progress
-                    // changes (My Words is only there with a list).
+                    // Redrawn when the spelling list's progress changes
+                    // (My Words is only there with a list).
                     child: ListProgressLoader(
-                      builder: (context, progress) => ListenableBuilder(
-                        listenable: Listenable.merge([
-                          AppSettings.soundOn,
-                          AppSettings.musicOn,
-                        ]),
-                        builder: (context, _) => Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          // Labels in a line, whatever each button's size.
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            _smallButton(
-                              icon: Icons.face_rounded,
-                              label: 'Characters',
-                              colors: LogoColors.purple,
-                              size: small,
+                      builder: (context, progress) => Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        // Labels in a line, whatever each button's size.
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          _smallButton(
+                            icon: Icons.face_rounded,
+                            label: 'Characters',
+                            colors: LogoColors.purple,
+                            size: small,
+                            labelSize: labelSize,
+                            onPressed: () =>
+                                _open(context, const CharactersScreen()),
+                          ),
+                          _smallButton(
+                            icon: Icons.settings_rounded,
+                            label: 'Settings',
+                            colors: LogoColors.blue,
+                            size: small,
+                            labelSize: labelSize,
+                            onPressed: () =>
+                                _open(context, const SettingsScreen()),
+                          ),
+                          if (progress != null)
+                            _labelled(
+                              label: 'My Words',
                               labelSize: labelSize,
-                              onPressed: () =>
-                                  _open(context, const CharactersScreen()),
-                            ),
-                            _smallButton(
-                              icon: Icons.settings_rounded,
-                              label: 'Settings',
-                              colors: LogoColors.blue,
-                              size: small,
-                              labelSize: labelSize,
-                              onPressed: () =>
-                                  _open(context, const SettingsScreen()),
-                            ),
-                            if (progress != null)
-                              _labelled(
-                                label: 'My Words',
-                                labelSize: labelSize,
-                                button: MyWordsButton(
-                                  progress: progress,
-                                  // A little bigger: its ring goes round
-                                  // the outside.
-                                  size: small * 1.12,
-                                  onPressed: () => showMyWords(
-                                    context,
-                                    statsStore: null,
-                                    onPractice: () =>
-                                        _open(context, const GameScreen()),
-                                  ),
+                              button: MyWordsButton(
+                                progress: progress,
+                                // A little bigger: its ring goes round
+                                // the outside.
+                                size: small * 1.12,
+                                onPressed: () => showMyWords(
+                                  context,
+                                  statsStore: null,
+                                  onPractice: () =>
+                                      _open(context, const GameScreen()),
                                 ),
                               ),
-                            _smallButton(
-                              icon: AppSettings.anySoundOn
-                                  ? Icons.volume_up_rounded
-                                  : Icons.volume_off_rounded,
-                              label: AppSettings.anySoundOn
-                                  ? 'Sound on'
-                                  : 'Sound off',
-                              colors: AppSettings.anySoundOn
-                                  ? LogoColors.green
-                                  : LogoColors.grey,
-                              size: small,
-                              labelSize: labelSize,
-                              onPressed: () => AppSettings.setAllSound(
-                                !AppSettings.anySoundOn,
-                              ),
                             ),
-                          ],
-                        ),
+                          _smallButton(
+                            icon: Icons.emoji_events_rounded,
+                            label: 'Trophies',
+                            colors: LogoColors.red,
+                            size: small,
+                            labelSize: labelSize,
+                            onPressed: () =>
+                                _open(context, const TrophiesScreen()),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -238,6 +226,31 @@ class StartScreen extends StatelessWidget {
               ),
 
               Positioned.fill(child: Snowfall(animate: animate)),
+
+              // Sound on/off, small in the top corner. Redrawn when sound
+              // effects or music are turned on or off.
+              Positioned(
+                top: padding.top + 8,
+                left: 12,
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([
+                    AppSettings.soundOn,
+                    AppSettings.musicOn,
+                  ]),
+                  builder: (context, _) {
+                    final on = AppSettings.anySoundOn;
+                    return GlossyRoundButton(
+                      icon: on
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                      label: on ? 'Sound on' : 'Sound off',
+                      colors: on ? LogoColors.green : LogoColors.grey,
+                      size: (small * 0.72).clamp(40.0, 56.0),
+                      onPressed: () => AppSettings.setAllSound(!on),
+                    );
+                  },
+                ),
+              ),
 
               // The debug panel button: only when Debug mode is on in
               // Settings, and only in debug builds (run from your

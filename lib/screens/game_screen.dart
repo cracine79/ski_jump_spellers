@@ -12,6 +12,9 @@ import '../logic/word_lists.dart';
 import '../game/landing_sheet.dart';
 import '../game/obstacle_sheet.dart';
 import '../game/skier_sheet.dart';
+import '../logic/app_settings.dart';
+import '../logic/badges.dart';
+import '../logic/high_scores.dart';
 import '../logic/reaction.dart';
 import '../logic/run_rating.dart';
 import '../logic/run_stats.dart';
@@ -41,20 +44,25 @@ class GameScreen extends StatefulWidget {
   /// comes from the debug panel (which starts at the default in
   /// GameSettings).
   ///
-  /// [snowflakeBank] and [starBank] keep the lifetime totals. Left out,
-  /// they're saved on the device.
+  /// [snowflakeBank] and [starBank] keep the lifetime totals,
+  /// [badgeStore] the badges and [highScoreStore] the high scores. Left
+  /// out, they're saved on the device.
   const GameScreen({
     super.key,
     this.wordFlow,
     this.courseLength,
     this.snowflakeBank,
     this.starBank,
+    this.badgeStore,
+    this.highScoreStore,
   });
 
   final WordFlow? wordFlow;
   final int? courseLength;
   final SnowflakeBank? snowflakeBank;
   final StarBank? starBank;
+  final BadgeStore? badgeStore;
+  final HighScoreStore? highScoreStore;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -88,12 +96,18 @@ class _GameScreenState extends State<GameScreen> {
 
   late final StarBank _starBank = widget.starBank ?? DeviceStarBank();
 
+  late final BadgeStore _badgeStore = widget.badgeStore ?? DeviceBadgeStore();
+
+  late final HighScoreStore _highScores =
+      widget.highScoreStore ?? DeviceHighScoreStore();
+
   /// The lifetime totals, once this run has been added to them.
   final ValueNotifier<SavedTotals?> _saved = ValueNotifier(null);
   bool _banked = false;
 
   /// When the run ends, add its snowflakes and stars to the lifetime
-  /// totals (once), and see if the stars unlocked a new character.
+  /// totals (once), see if the stars unlocked a new character, hand out
+  /// any badges earned, and put the score on the high score board.
   Future<void> _bankTotals() async {
     if (!_stats.ended || _banked) return;
     _banked = true;
@@ -102,13 +116,74 @@ class _GameScreenState extends State<GameScreen> {
     final starsNow = await _starBank.add(stars);
     final snowflakes = await _bank.add(_stats.snowflakesEarned);
     final unlocked = unlockedBetween(starsBefore, starsNow);
+    final badges = await BadgeBook.award(
+      _badgeStore,
+      (runs) => _badgeFacts(runs, stars: starsNow, snowflakes: snowflakes),
+    );
+    final run = HighScore(
+      score: _stats.score,
+      words: _stats.courseLength,
+      characterId: AppSettings.character.id,
+      date: DateTime.now(),
+      stars: stars,
+    );
+    final place = await HighScores.add(_highScores, run);
+    if (place != null) _highScoreRun = run;
+    final lastInitials = await _highScores.lastInitials();
     if (!mounted) return;
     _saved.value = SavedTotals(
       stars: starsNow,
       snowflakes: snowflakes,
       unlocked: unlocked,
+      badges: badges,
+      highScorePlace: place,
+      lastInitials: lastInitials,
     );
     // (An unlock plays its fanfare when the big reveal appears.)
+  }
+
+  /// This run, if it made the high score board (for its initials).
+  HighScore? _highScoreRun;
+
+  /// The player typed their initials for this run's high score.
+  Future<void> _saveInitials(String initials) async {
+    final run = _highScoreRun;
+    if (run == null) return;
+    await HighScores.setInitials(_highScores, run, initials);
+  }
+
+  /// What this run and the lifetime totals add up to, for the badges.
+  BadgeFacts _badgeFacts(
+    int runsPlayed, {
+    required int stars,
+    required int snowflakes,
+  }) {
+    final manager = _flow.manager;
+    final wordStats = manager.allStats;
+    final list = WordLists.active;
+    final progress = list == null ? null : ListProgress(list, wordStats);
+    final days = progress?.daysToTest;
+    return BadgeFacts(
+      finished: _stats.finishedCourse,
+      courseLength: _stats.courseLength,
+      wordsRight: _stats.wordsRight,
+      obstaclesHit: _stats.obstaclesHit,
+      snowflakesOffered: _stats.snowflakesOffered,
+      snowflakesMissed: _stats.snowflakesMissed,
+      longestJump: _stats.longestJump,
+      topSpeed: _stats.topSpeed,
+      bestStreak: _stats.bestStreak,
+      comebacks: manager.comebacks,
+      wordsMastered: wordStats.values.where((s) => s.mastered).length,
+      listReadyForTest:
+          progress != null &&
+          progress.total > 0 &&
+          progress.toGo == 0 &&
+          (days == null || days >= 0),
+      runsPlayed: runsPlayed,
+      charactersUnlocked: characters.every((c) => c.starsNeeded <= stars),
+      snowflakesTotal: snowflakes,
+    );
   }
 
   @override
@@ -245,6 +320,7 @@ class _GameScreenState extends State<GameScreen> {
                   : ListProgress(list, _flow.manager.allStats);
             },
             newlyMastered: () => _flow.manager.newlyMastered,
+            onInitials: _saveInitials,
             onSpeak: (word) async {
               await _flow.speaker.stop();
               await _flow.speaker.speak(word, emphasize: word);
@@ -271,6 +347,8 @@ class _GameScreenState extends State<GameScreen> {
           courseLength: widget.courseLength,
           snowflakeBank: widget.snowflakeBank,
           starBank: widget.starBank,
+          badgeStore: widget.badgeStore,
+          highScoreStore: widget.highScoreStore,
         ),
       ),
     );

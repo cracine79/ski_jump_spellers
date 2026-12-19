@@ -68,7 +68,9 @@ class StartLayout {
   double get backgroundTop {
     final wanted = h * 0.69 - backgroundCrest * backgroundHeight;
     final highest = h - backgroundHeight; // Bottom edge on the screen's.
-    return wanted.clamp(highest, 0.0);
+    // (When the picture is exactly as tall as the screen, rounding can
+    // put [highest] a hair above 0, and clamp() would throw.)
+    return wanted.clamp(highest < 0 ? highest : 0.0, 0.0);
   }
 
   /// The top of the hill, in the middle of the screen.

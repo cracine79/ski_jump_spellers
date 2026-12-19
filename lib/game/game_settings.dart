@@ -65,7 +65,7 @@ abstract final class GameSettings {
   /// Words in one course. After the last one the skier crosses the
   /// finish line. (The debug panel can change this while testing: see
   /// DebugTweaks.)
-  static const int wordsPerCourse = 10;
+  static const int wordsPerCourse = 5;
 
   // ── The landing reveal ───────────────────────────────────────
   // While in the air, the mist lifts and the camera pans down so the
@@ -116,7 +116,7 @@ abstract final class GameSettings {
   /// Rating needed for 2 stars and for 3 (0 to 1). Only a finished course
   /// earns any stars; 3 also needs at least [threeStarMinWords] words.
   static const double twoStarRating = 0.70, threeStarRating = 0.90;
-  static const int threeStarMinWords = 8;
+  static const int threeStarMinWords = 5;
 
   // ── Snowflakes to collect ──────────────────────────────────────
   // Frequency, line length and pickup radius can also be changed in the

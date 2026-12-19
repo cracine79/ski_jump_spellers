@@ -374,6 +374,9 @@ class WordManager {
       timeTaken: _shownAt == null ? Duration.zero : now.difference(_shownAt!),
       answeredAt: now,
     );
+    if (correct && _answers.any((a) => a.word == word.word && !a.correct)) {
+      _comebacks++;
+    }
     _answers.add(record);
     _shownAt = null;
 
@@ -444,6 +447,11 @@ class WordManager {
   }
 
   final List<String> _newlyMastered = [];
+
+  int _comebacks = 0;
+
+  /// Words got right this run after being missed earlier in it.
+  int get comebacks => _comebacks;
 
   /// Words mastered this run (and still mastered), in the order they
   /// were mastered.

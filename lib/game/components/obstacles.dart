@@ -249,6 +249,7 @@ class ObstacleField extends Component with HasGameReference<SkiGame> {
         break;
     }
 
+    game.stats.recordHit();
     _loseSnowflakes();
   }
 

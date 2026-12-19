@@ -112,6 +112,7 @@ class SnowflakeField extends Component with HasGameReference<SkiGame> {
           continue;
         }
         _chain = 0; // Missed one: the next chime starts low again.
+        if (!game.stats.ended) game.stats.missSnowflake();
       }
       if (d < game.nearDepth - 0.05) _flakes.remove(flake);
     }

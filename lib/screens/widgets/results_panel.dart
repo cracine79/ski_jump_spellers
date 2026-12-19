@@ -6,26 +6,41 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/characters.dart';
 import '../../game/theme.dart';
 import '../../logic/app_settings.dart';
+import '../../logic/badges.dart';
+import '../../logic/high_scores.dart';
 import '../../logic/run_rating.dart';
 import '../../logic/run_stats.dart';
 import '../../logic/word_lists.dart';
 import '../../models/spelling_word.dart';
 import '../../services/sound_effects.dart';
+import 'badge_medal.dart';
 import 'character_picture.dart';
+import 'initials_entry.dart';
 import 'my_words.dart';
 import 'storybook.dart';
 
 /// What was saved on the device when the run ended: the new lifetime
-/// totals, and any characters those stars unlocked.
+/// totals, any characters those stars unlocked, and any badges earned.
 class SavedTotals {
   const SavedTotals({
     required this.stars,
     required this.snowflakes,
     this.unlocked = const [],
+    this.badges = const [],
+    this.highScorePlace,
+    this.lastInitials = '',
   });
 
   final int stars, snowflakes;
   final List<SkiCharacter> unlocked;
+  final List<EarnedBadge> badges;
+
+  /// The run's place on its high score board (1 = best), or null if it
+  /// didn't make the top 5.
+  final int? highScorePlace;
+
+  /// The initials entered last time, to fill in.
+  final String lastInitials;
 }
 
 /// The results, shown when the run ends (at the finish line, or early if
@@ -47,6 +62,7 @@ class ResultsPanel extends StatefulWidget {
     this.saved,
     this.listProgress,
     this.newlyMastered,
+    this.onInitials,
   });
 
   final RunStats stats;
@@ -60,6 +76,10 @@ class ResultsPanel extends StatefulWidget {
 
   /// The words mastered this run.
   final List<String> Function()? newlyMastered;
+
+  /// Saves the initials typed for a high score (asked for when the run
+  /// makes the board).
+  final ValueChanged<String>? onInitials;
 
   /// Says a word out loud (the speaker buttons).
   final ValueChanged<String>? onSpeak;
@@ -92,6 +112,15 @@ class _ResultsPanelState extends State<ResultsPanel>
   /// How many of the newly unlocked characters have been revealed and
   /// waved away.
   int _revealsDone = 0;
+
+  /// True once the new badges (if any) have been shown and waved away.
+  bool _badgesShown = false;
+
+  /// True once the high score initials are in (or skipped).
+  bool _initialsDone = false;
+
+  /// The initials typed for this run's high score.
+  String? _initials;
 
   @override
   void initState() {
@@ -189,7 +218,33 @@ class _ResultsPanelState extends State<ResultsPanel>
             builder: (context, totals, _) {
               final unlocked = totals?.unlocked ?? const [];
               if (_revealsDone >= unlocked.length) {
-                return const SizedBox.shrink();
+                // New characters first, then new badges.
+                final badges = totals?.badges ?? const [];
+                if (badges.isEmpty || _badgesShown) {
+                  // Then the initials, for a high score.
+                  final place = totals?.highScorePlace;
+                  if (place == null ||
+                      _initialsDone ||
+                      widget.onInitials == null) {
+                    return const SizedBox.shrink();
+                  }
+                  return InitialsEntry(
+                    place: place,
+                    start: totals!.lastInitials,
+                    onSave: (initials) {
+                      widget.onInitials!(initials);
+                      setState(() {
+                        _initials = initials;
+                        _initialsDone = true;
+                      });
+                    },
+                    onSkip: () => setState(() => _initialsDone = true),
+                  );
+                }
+                return BadgeReveal(
+                  badges: badges,
+                  onDone: () => setState(() => _badgesShown = true),
+                );
               }
               return UnlockReveal(
                 key: ValueKey(unlocked[_revealsDone].id),
@@ -228,6 +283,14 @@ class _ResultsPanelState extends State<ResultsPanel>
             color: Palette.ink,
           ),
         ),
+        if (totals?.highScorePlace != null) ...[
+          const SizedBox(height: 12),
+          _HighScoreRibbon(
+            place: totals!.highScorePlace!,
+            board: ScoreBoard.forWords(stats.courseLength),
+            initials: _initials,
+          ),
+        ],
         const SizedBox(height: 16),
         Row(
           children: [
@@ -284,6 +347,10 @@ class _ResultsPanelState extends State<ResultsPanel>
         ),
         const SizedBox(height: 12),
         _snowflakes(totals),
+        if (totals != null && totals.badges.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _badges(totals.badges),
+        ],
         if (_progress != null) ...[
           const SizedBox(height: 16),
           _listClimb(_progress!),
@@ -339,6 +406,53 @@ class _ResultsPanelState extends State<ResultsPanel>
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  /// The badges earned this run.
+  Widget _badges(List<EarnedBadge> badges) {
+    return _Sticker(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: OutlinedTitle(
+              badges.length == 1 ? 'New badge!' : 'New badges!',
+              fill: Palette.yellow,
+              fontSize: 30,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 14,
+            runSpacing: 12,
+            children: [
+              for (final b in badges)
+                SizedBox(
+                  width: 96,
+                  child: Column(
+                    children: [
+                      BadgeMedal(badge: b.badge, level: b.level, size: 64),
+                      const SizedBox(height: 4),
+                      Text(
+                        b.badge.nameAt(b.level),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: Palette.ink,
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -676,6 +790,84 @@ class _StatTile extends StatelessWidget {
   }
 }
 
+/// "NEW HIGH SCORE!" (for the best on the board) or "#3 high score!",
+/// on a gold card that bounces in, with which board it's on.
+class _HighScoreRibbon extends StatelessWidget {
+  const _HighScoreRibbon({
+    required this.place,
+    required this.board,
+    this.initials,
+  });
+
+  final int place;
+  final ScoreBoard board;
+
+  /// The player's initials, once typed.
+  final String? initials;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.elasticOut,
+      builder: (context, t, child) => Transform.scale(scale: t, child: child),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFE07A), Color(0xFFFFB020)],
+          ),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Palette.ink, width: 3),
+          boxShadow: const [
+            BoxShadow(color: Palette.ink, offset: Offset(0, 5)),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.emoji_events_rounded,
+              size: 40,
+              color: Palette.snowHighlight,
+              shadows: [Shadow(color: Palette.ink, offset: Offset(0, 2))],
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: OutlinedTitle(
+                      place == 1 ? 'NEW HIGH SCORE!' : '#$place HIGH SCORE!',
+                      fill: Palette.snowHighlight,
+                      fontSize: 30,
+                    ),
+                  ),
+                  Text(
+                    '${initials == null ? '' : '$initials · '}'
+                    'on the ${board.title} board (${board.wordsText})',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: Palette.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// A white rounded card with a thick outline and a solid shadow.
 class _Sticker extends StatelessWidget {
   const _Sticker({
@@ -863,6 +1055,181 @@ class _UnlockRevealState extends State<UnlockReveal>
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// The big moment for new badges: sunbeams, then each badge popping in
+/// one after another with its name, and a button to carry on.
+class BadgeReveal extends StatefulWidget {
+  const BadgeReveal({super.key, required this.badges, required this.onDone});
+
+  final List<EarnedBadge> badges;
+  final VoidCallback onDone;
+
+  @override
+  State<BadgeReveal> createState() => _BadgeRevealState();
+}
+
+class _BadgeRevealState extends State<BadgeReveal>
+    with TickerProviderStateMixin {
+  /// Each badge gets this long to pop in, after the one before.
+  static const _perBadge = 0.35;
+
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: Duration(
+      milliseconds: (900 + widget.badges.length * _perBadge * 1000).round(),
+    ),
+  )..forward();
+
+  late final AnimationController _spin = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 12),
+  )..repeat();
+
+  @override
+  void initState() {
+    super.initState();
+    MenuSounds.fanfare();
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    _spin.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.badges.length;
+    final seconds = _pop.duration!.inMilliseconds / 1000;
+    return Material(
+      color: Palette.ink.withValues(alpha: 0.7),
+      child: SafeArea(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_pop, _spin]),
+          builder: (context, _) {
+            final p = _pop.value;
+            final now = p * seconds;
+            // The button comes in once every badge has popped in.
+            final buttonIn = ((now - 0.3 - count * _perBadge) / 0.3).clamp(
+              0.0,
+              1.0,
+            );
+            return Stack(
+              alignment: Alignment.center,
+              children: [
+                Opacity(
+                  opacity: Curves.easeOut.transform(p.clamp(0.0, 1.0)),
+                  child: CustomPaint(
+                    size: Size.infinite,
+                    painter: _SunbeamPainter(_spin.value),
+                  ),
+                ),
+                SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Transform.scale(
+                        scale:
+                            0.6 +
+                            0.4 *
+                                Curves.easeOutBack.transform(
+                                  (now / 0.4).clamp(0.0, 1.0),
+                                ),
+                        child: FittedBox(
+                          child: OutlinedTitle(
+                            count == 1 ? 'NEW BADGE!' : 'NEW BADGES!',
+                            fill: Palette.yellow,
+                            fontSize: 50,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 16,
+                        runSpacing: 16,
+                        children: [
+                          for (final (i, b) in widget.badges.indexed)
+                            _popIn(
+                              ((now - 0.3 - i * _perBadge) / 0.5).clamp(
+                                0.0,
+                                1.0,
+                              ),
+                              b,
+                              big: count <= 2,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      Opacity(
+                        opacity: buttonIn,
+                        child: IgnorePointer(
+                          ignoring: buttonIn < 1,
+                          child: ChunkyButton(
+                            label: 'Yay!',
+                            color: Palette.pine,
+                            onPressed: widget.onDone,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _popIn(double t, EarnedBadge b, {required bool big}) {
+    final size = big ? 130.0 : 92.0;
+    return SizedBox(
+      width: size + 30,
+      child: Opacity(
+        opacity: t > 0 ? 1 : 0,
+        child: Column(
+          children: [
+            Transform.scale(
+              scale: Curves.elasticOut.transform(t),
+              child: Transform.rotate(
+                angle: (1 - t) * -0.5,
+                child: BadgeMedal(badge: b.badge, level: b.level, size: size),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              b.badge.nameAt(b.level),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: big ? 22 : 17,
+                fontWeight: FontWeight.w900,
+                color: Palette.snowHighlight,
+                height: 1.1,
+                shadows: const [
+                  Shadow(color: Palette.ink, offset: Offset(0, 2)),
+                ],
+              ),
+            ),
+            Text(
+              b.badge.hint(b.badge.goals[b.level - 1]),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: big ? 15 : 13,
+                fontWeight: FontWeight.w700,
+                color: Palette.snowHighlight,
+                height: 1.15,
+              ),
+            ),
+          ],
         ),
       ),
     );

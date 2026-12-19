@@ -53,6 +53,8 @@ WAVES = {
     "ruby_wave": ROOT / "assets" / "characters" / "girl_skier" / "raw" / "ruby.png",
     "penny_wave": ROOT / "assets" / "characters" / "Penny" / "raw" / "penny.png",
     "benny_wave": ROOT / "assets" / "characters" / "Benny" / "raw" / "benny.png",
+    "maple_wave": ROOT / "assets" / "characters" / "Maple" / "raw" / "maple.png",
+    "yeti_wave": ROOT / "assets" / "characters" / "Yeti" / "raw" / "yeti.png",
 }
 
 
@@ -85,12 +87,35 @@ def align_to(ref: Image.Image, frame: Image.Image) -> Image.Image:
     return out
 
 
+def cut_points(strip: Image.Image) -> list[int]:
+    """Where to cut the strip into its 3 frames: at the emptiest column
+    near each third (the nearest one, if several are as empty). A pose
+    that reaches past the third, like the Yeti's raised ski pole, then
+    isn't chopped off."""
+    slot = strip.width // 3
+    alpha = strip.getchannel("A").point(lambda a: 255 if a > ALPHA_CUTOFF else 0)
+    # Opaque pixels in each column.
+    counts = [
+        alpha.crop((x, 0, x + 1, strip.height)).histogram()[255]
+        for x in range(strip.width)
+    ]
+    reach = slot // 5
+    cuts = [0]
+    for k in (1, 2):
+        mid = k * slot
+        best = min(
+            range(mid - reach, mid + reach + 1),
+            key=lambda x: (counts[x], abs(x - mid)),
+        )
+        cuts.append(best)
+    cuts.append(strip.width)
+    return cuts
+
+
 def build_wave(name: str, path: Path) -> None:
     strip = Image.open(path).convert("RGBA")
-    slot = strip.width // 3
-    frames = [
-        strip.crop(((n - 1) * slot, 0, n * slot, strip.height)) for n in WAVE_FRAMES
-    ]
+    cuts = cut_points(strip)
+    frames = [strip.crop((cuts[n - 1], 0, cuts[n], strip.height)) for n in WAVE_FRAMES]
     # Line every frame up with the first by the lower body (legs and
     # skis), which shouldn't move while waving. Some strips are drawn
     # with the character in a slightly different place in each pose

@@ -366,7 +366,8 @@ void main() {
   testWidgets('right answers score; the 5th in a row is a super trick', (
     tester,
   ) async {
-    final stats = RunStats();
+    // Longer than 5 words, so the 5th jump isn't the finish.
+    final stats = RunStats(courseLength: 10);
     final game = await _gameWithJumps(tester, stats: stats);
     final flow = game.wordFlow!;
     var supers = 0;

@@ -55,9 +55,9 @@ void main() {
       expect(RunRating.starsFor(run(wrong: 1)), 2); // One wrong.
     });
 
-    test('three needs a course of 8 words or more', () {
-      expect(RunRating.starsFor(run(words: 7)), 2);
-      expect(RunRating.starsFor(run(words: 8)), 3);
+    test('three needs a course of 5 words or more', () {
+      expect(RunRating.starsFor(run(words: 4)), 2);
+      expect(RunRating.starsFor(run(words: 5)), 3);
     });
 
     test('wrong answers and lost snowflakes bring it down to one', () {
@@ -297,6 +297,8 @@ void main() {
       'assets/characters/girl_skier/',
       'assets/characters/Penny/',
       'assets/characters/Benny/',
+      'assets/characters/Maple/',
+      'assets/characters/Yeti/',
     ]) {
       final other = SkierSheet.loadedFor(folder)!;
       expect(other.animations.keys, zack.animations.keys);

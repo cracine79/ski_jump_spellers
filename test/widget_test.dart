@@ -18,6 +18,7 @@ void main() {
     expect(find.bySemanticsLabel('Characters'), findsOneWidget);
     expect(find.bySemanticsLabel('Settings'), findsOneWidget);
     expect(find.bySemanticsLabel('Sound on'), findsOneWidget);
+    expect(find.bySemanticsLabel('Trophies'), findsOneWidget);
     // The debug button stays hidden until Debug mode is on.
     expect(find.byTooltip('Debug panel'), findsNothing);
   });

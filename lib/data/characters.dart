@@ -69,8 +69,7 @@ const List<SkiCharacter> characters = [
       'assets/Homepage/title/ruby_wave_2.png',
     ],
   ),
-  // The animals, unlocked with stars. Penny and Benny have all their art;
-  // Maple and the Yeti show emoji until theirs is drawn.
+  // The animals, unlocked with stars.
   SkiCharacter(
     id: 'penny',
     name: 'Penny',
@@ -102,6 +101,12 @@ const List<SkiCharacter> characters = [
     name: 'Maple the Moose',
     starsNeeded: 30,
     emoji: '🫎',
+    artFolder: 'assets/characters/Maple/',
+    waveFrames: [
+      'assets/Homepage/title/maple_wave_1.png',
+      'assets/Homepage/title/maple_wave_2.png',
+    ],
+    waveAspect: 544 / 707,
     sound: 'animals/moose.m4a',
   ),
   SkiCharacter(
@@ -109,6 +114,12 @@ const List<SkiCharacter> characters = [
     name: 'Yeti',
     starsNeeded: 50,
     emoji: '👣',
+    artFolder: 'assets/characters/Yeti/',
+    waveFrames: [
+      'assets/Homepage/title/yeti_wave_1.png',
+      'assets/Homepage/title/yeti_wave_2.png',
+    ],
+    waveAspect: 672 / 716,
     sound: 'animals/yeti.m4a',
   ),
 ];

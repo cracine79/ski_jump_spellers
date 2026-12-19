@@ -7,7 +7,8 @@ NOT part of the app: run it on your computer whenever the art changes.
            assets/characters/<folder>/skier_sheet.json   where each frame is
            assets/characters/<folder>/skier_preview.png  a picture to check
   One character at a time: zack (folder skier), ruby (folder
-  girl_skier), penny (folder Penny) or benny (folder Benny). See CHARACTERS below for each one's files and colours.
+  girl_skier), penny (folder Penny), benny (folder Benny), maple
+  (folder Maple) or yeti (folder Yeti). See CHARACTERS below for each one's files and colours.
 
 Setup (once):
   python3 -m venv tools/.venv
@@ -17,6 +18,8 @@ Run from the project root:
   tools/.venv/bin/python tools/build_skier_sheet.py ruby
   tools/.venv/bin/python tools/build_skier_sheet.py penny
   tools/.venv/bin/python tools/build_skier_sheet.py benny
+  tools/.venv/bin/python tools/build_skier_sheet.py maple
+  tools/.venv/bin/python tools/build_skier_sheet.py yeti
 
 What it does, step by step:
   1. SLICE each strip into frames. Each character is found as a separate
@@ -193,6 +196,31 @@ def benny_skis(r: int, g: int, b: int) -> bool:
     return r <= 40 and 140 <= g <= 190 and b >= 225
 
 
+def maple_pink(r: int, g: int, b: int) -> bool:
+    """Maple's hot pink helmet, which is also the colour of her skis (and
+    trousers). (Her size comes from Zack's sheet, so the helmet is only a
+    fallback; the skis are always the lowest pink.)"""
+    return r >= 200 and g <= 80 and 90 <= b <= 170
+
+
+def maple_jacket(r: int, g: int, b: int) -> bool:
+    """Maple's purple jacket."""
+    return 90 <= r <= 170 and g <= 70 and b >= 120
+
+
+def yeti_blue(r: int, g: int, b: int) -> bool:
+    """The Yeti's bright blue goggles, which are also the colour of his
+    skis. (He has no helmet: his size comes from Zack's sheet, so the
+    goggles are only a fallback; the skis are always the lowest blue.)"""
+    return r <= 70 and 110 <= g <= 200 and b >= 210
+
+
+def yeti_fur(r: int, g: int, b: int) -> bool:
+    """The Yeti's white fur (he has no jacket), for the middle of his
+    body. The pale blue shading counts too; the bright blue doesn't."""
+    return r >= 175 and g >= 190 and b >= 210
+
+
 @dataclass
 class Character:
     folder: str
@@ -274,6 +302,38 @@ CHARACTERS = {
         helmet=benny_helmet,
         jacket=benny_jacket,
         skis=benny_skis,
+        hand_adjust={},
+        size_like="zack",
+    ),
+    "maple": Character(
+        folder="Maple",
+        animations=animations(
+            {
+                "glide_cycle": "glide_cycle.png",
+                "turn_left": "turning_left.png",
+                "turn_right": "turning_right.png",
+            },
+            wipeout_rows=1,
+        ),
+        helmet=maple_pink,
+        jacket=maple_jacket,
+        skis=maple_pink,
+        hand_adjust={},
+        size_like="zack",
+    ),
+    "yeti": Character(
+        folder="Yeti",
+        animations=animations(
+            {
+                "glide_cycle": "glide_cycle.png",
+                "turn_left": "turning_left.png",
+                "turn_right": "turning_right.png",
+            },
+            wipeout_rows=1,
+        ),
+        helmet=yeti_blue,
+        jacket=yeti_fur,
+        skis=yeti_blue,
         hand_adjust={},
         size_like="zack",
     ),
