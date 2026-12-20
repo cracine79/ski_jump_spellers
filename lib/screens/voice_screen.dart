@@ -3,11 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../game/theme.dart';
 import '../logic/app_settings.dart';
 import '../services/speech.dart';
+import '../services/voice_clips.dart';
+import '../services/voice_speaker.dart';
 import '../services/voices.dart';
 import 'widgets/storybook.dart';
 
-/// Pick the voice that reads the words. Tapping a voice picks it and says
-/// a sample line, so you can hear it straight away.
+/// Pick the voice that reads the words: one of the recorded voices (the
+/// nicest, listed first) or one of the phone's own. Tapping a voice picks
+/// it and says a sample line, so you can hear it straight away.
 class VoiceScreen extends StatefulWidget {
   const VoiceScreen({super.key, this.speaker});
 
@@ -22,15 +25,23 @@ class VoiceScreen extends StatefulWidget {
 }
 
 class _VoiceScreenState extends State<VoiceScreen> {
-  late final Speaker _speaker = widget.speaker ?? TtsSpeaker();
+  late final Speaker _speaker = widget.speaker ?? VoiceSpeaker();
   late final Future<List<VoiceOption>> _voices;
+  late final Future<List<RecordedVoice>> _recorded;
 
   @override
   void initState() {
     super.initState();
     Voices.refresh(); // Find voices downloaded since last time.
     _voices = Voices.english();
+    _recorded = _recordedVoices();
   }
+
+  /// The recorded voices that have clips.
+  static Future<List<RecordedVoice>> _recordedVoices() async => [
+    for (final v in RecordedVoice.all)
+      if (!(await VoiceClips.load(v)).isEmpty) v,
+  ];
 
   @override
   void dispose() {
@@ -39,8 +50,8 @@ class _VoiceScreenState extends State<VoiceScreen> {
     super.dispose();
   }
 
-  Future<void> _pick(VoiceOption v) async {
-    await AppSettings.setVoice(v.id);
+  Future<void> _pick(String id) async {
+    await AppSettings.setVoice(id);
     await _speaker.stop();
     await _speaker.speak(VoiceScreen.sample, emphasize: 'bird');
   }
@@ -98,23 +109,47 @@ class _VoiceScreenState extends State<VoiceScreen> {
               ),
               const SizedBox(height: 12),
               Expanded(
-                child: FutureBuilder<List<VoiceOption>>(
-                  future: _voices,
+                child: FutureBuilder<(List<RecordedVoice>, List<VoiceOption>)>(
+                  future: (_recorded, _voices).wait,
                   builder: (context, snap) {
                     if (!snap.hasData) {
                       return const Center(child: CircularProgressIndicator());
                     }
-                    final voices = snap.data!;
+                    final (recorded, voices) = snap.data!;
                     return ValueListenableBuilder<String>(
                       valueListenable: AppSettings.voiceId,
                       builder: (context, id, _) {
-                        // The one in use: the saved pick, else the nicest.
-                        final inUse = voices.any((v) => v.id == id)
-                            ? id
-                            : voices.firstOrNull?.id;
+                        // The one in use: the saved pick, else the first
+                        // recorded voice, else the nicest phone voice.
+                        final recordedPick = RecordedVoice.forSetting(id);
+                        final String? inUse;
+                        if (recordedPick != null &&
+                            recorded.contains(recordedPick)) {
+                          inUse = recordedPick.settingId;
+                        } else if (voices.any((v) => v.id == id)) {
+                          inUse = id;
+                        } else if (recorded.isNotEmpty) {
+                          inUse = recorded.first.settingId;
+                        } else {
+                          inUse = voices.firstOrNull?.id;
+                        }
                         return ListView(
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                           children: [
+                            for (final v in recorded) ...[
+                              _VoiceCard(
+                                name: v.name,
+                                details: v.about,
+                                chosen: v.settingId == inUse,
+                                onTap: () => _pick(v.settingId),
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                            if (recorded.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              const _Heading('Phone voices'),
+                              const SizedBox(height: 8),
+                            ],
                             if (voices.isEmpty)
                               const _Note(
                                 'No voices found. The phone\'s usual voice '
@@ -122,9 +157,12 @@ class _VoiceScreenState extends State<VoiceScreen> {
                               ),
                             for (final v in voices) ...[
                               _VoiceCard(
-                                voice: v,
+                                name: v.name,
+                                details: v.qualityLabel == null
+                                    ? v.accent
+                                    : '${v.accent} · ${v.qualityLabel}',
                                 chosen: v.id == inUse,
-                                onTap: () => _pick(v),
+                                onTap: () => _pick(v.id),
                               ),
                               const SizedBox(height: 10),
                             ],
@@ -151,26 +189,27 @@ class _VoiceScreenState extends State<VoiceScreen> {
   }
 }
 
-/// One voice: its name, accent and quality. Yellow with a check when it's
+/// One voice: its name and a line about it. Yellow with a check when it's
 /// the one in use.
 class _VoiceCard extends StatelessWidget {
   const _VoiceCard({
-    required this.voice,
+    required this.name,
+    required this.details,
     required this.chosen,
     required this.onTap,
   });
 
-  final VoiceOption voice;
+  final String name;
+  final String details;
   final bool chosen;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final quality = voice.qualityLabel;
     return Semantics(
       button: true,
       selected: chosen,
-      label: chosen ? '${voice.name}, picked' : 'Pick ${voice.name}',
+      label: chosen ? '$name, picked' : 'Pick $name',
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
@@ -194,7 +233,7 @@ class _VoiceCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      voice.name,
+                      name,
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
@@ -202,9 +241,7 @@ class _VoiceCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      quality == null
-                          ? voice.accent
-                          : '${voice.accent} · $quality',
+                      details,
                       style: const TextStyle(
                         fontSize: 14,
                         color: Palette.inkSoft,
@@ -221,6 +258,25 @@ class _VoiceCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A small heading between groups of voices.
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w900,
+        color: Palette.ink,
       ),
     );
   }

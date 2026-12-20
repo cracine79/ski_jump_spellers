@@ -295,6 +295,13 @@ void main() {
 
   test('every skier has a sheet with every animation, the same size', () {
     final zack = SkierSheet.loadedFor('assets/characters/skier/')!;
+    // Each character's own tricks are theirs alone; the rest are shared.
+    final own = {
+      for (final c in characters)
+        for (final t in c.tricks) t.frames,
+    }..remove('backflip');
+    Iterable<String> shared(SkierSheet s) =>
+        s.animations.keys.where((k) => !own.contains(k));
     for (final folder in [
       'assets/characters/girl_skier/',
       'assets/characters/Penny/',
@@ -303,8 +310,8 @@ void main() {
       'assets/characters/Yeti/',
     ]) {
       final other = SkierSheet.loadedFor(folder)!;
-      expect(other.animations.keys, zack.animations.keys);
-      for (final name in zack.animations.keys) {
+      expect(shared(other), shared(zack));
+      for (final name in shared(zack)) {
         expect(other.animations[name]!.length, zack.animations[name]!.length);
       }
       expect(other.helmetWidth, zack.helmetWidth);

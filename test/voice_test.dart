@@ -5,6 +5,7 @@ import 'package:ski_jump_spellers/logic/app_settings.dart';
 import 'package:ski_jump_spellers/screens/settings_screen.dart';
 import 'package:ski_jump_spellers/screens/voice_screen.dart';
 import 'package:ski_jump_spellers/services/speech.dart';
+import 'package:ski_jump_spellers/services/voice_clips.dart';
 import 'package:ski_jump_spellers/services/voices.dart';
 
 import 'fakes.dart';
@@ -32,6 +33,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     Voices.loader = () async => _device;
     Voices.refresh();
+    // No recorded voices, unless a test gives some.
+    VoiceClips.loader = (_) async => VoiceClips.none;
+    VoiceClips.reset();
     await AppSettings.setVoice('');
   });
 

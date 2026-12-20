@@ -1,8 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ski_jump_spellers/data/characters.dart';
 import 'package:ski_jump_spellers/game/components/skier.dart';
 import 'package:ski_jump_spellers/game/ski_game.dart';
 import 'package:ski_jump_spellers/game/skier_moves.dart';
@@ -90,6 +93,47 @@ void main() {
         }
       }
     }
+  });
+
+  test('every character has an everyday and a super trick on its sheet', () {
+    for (final c in characters.where((c) => c.hasArt)) {
+      expect(c.tricks.where((t) => !t.isSuper), isNotEmpty, reason: c.name);
+      expect(c.tricks.where((t) => t.isSuper), isNotEmpty, reason: c.name);
+      final json = jsonDecode(
+        File('${c.artFolder}skier_sheet.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final frames = json['frames'] as Map<String, dynamic>;
+      for (final t in c.tricks) {
+        for (final name in t.frameNames) {
+          expect(frames, contains(name), reason: '${c.name}: $name');
+        }
+        final trick = t.trick;
+        expect(trick.isSuper, t.isSuper);
+        expect(trick.keys, hasLength(t.count * t.repeat));
+        expect(trick.fitTo(0.8).duration, closeTo(0.8, 1e-9));
+      }
+    }
+  });
+
+  test("a character's own tricks come up, at the right streaks", () {
+    final yeti = characters.firstWhere((c) => c.id == 'yeti');
+    final random = Random(7);
+    final everyday = <String>{};
+    final supers = <String>{};
+    for (var i = 0; i < 400; i++) {
+      everyday.add(Trick.forStreak(1, random, signature: yeti.tricks).name);
+      supers.add(Trick.forStreak(6, random, signature: yeti.tricks).name);
+      final middle = Trick.forStreak(3, random, signature: yeti.tricks);
+      expect(middle.keys.first.$1, startsWith('spin360'));
+    }
+    expect(everyday, contains('FLUFF PUFF!'));
+    expect(everyday, isNot(contains('YETI TORNADO!')));
+    expect(everyday, contains('TAIL GRAB!'));
+    expect(
+      supers,
+      containsAll(['YETI TORNADO!', 'DOUBLE BACKFLIP!', 'BACKFLIP!', '720!']),
+    );
+    expect(supers, isNot(contains('FLUFF PUFF!')));
   });
 
   testWidgets('gliding loops through glide_cycle, slowly', (tester) async {

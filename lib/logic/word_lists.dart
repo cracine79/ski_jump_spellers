@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../data/sample_words.dart';
 import '../game/word_manager.dart';
 import '../models/spelling_word.dart';
 import '../models/word_list.dart';
+import 'word_choice.dart';
 
 /// The spelling lists grown-ups have typed in, saved on the device, and
 /// which one the game plays (or the built-in words).
@@ -20,7 +20,8 @@ abstract final class WordLists {
   /// Every saved list, in the order they were made.
   static final ValueNotifier<List<WordList>> lists = ValueNotifier(const []);
 
-  /// The id of the list the game plays, or empty for the built-in words.
+  /// The id of the list the game plays, or a choice of built-in words
+  /// (see [WordChoice]: empty for all of them).
   static final ValueNotifier<String> activeId = ValueNotifier('');
 
   /// Goes up whenever a list or the player's results change, so anything
@@ -52,7 +53,7 @@ abstract final class WordLists {
     activeId.value = loaded.any((l) => l.id == active) ? active : '';
   }
 
-  /// The list the game plays, or null for the built-in words.
+  /// The list the game plays, or null for built-in words.
   static WordList? get active {
     for (final l in lists.value) {
       if (l.id == activeId.value) return l;
@@ -62,7 +63,12 @@ abstract final class WordLists {
 
   /// The words the game plays.
   static List<SpellingWord> get activeWords =>
-      active?.spellingWords ?? sampleWords;
+      active?.spellingWords ?? WordChoice.words(activeId.value);
+
+  /// What's being played: the list's name, or the built-in choice's (like
+  /// "Shape-Shifters" or "Mix it up: 2nd grade").
+  static String get activeName =>
+      active?.name ?? WordChoice.name(activeId.value);
 
   static WordList? byId(String id) {
     for (final l in lists.value) {
@@ -85,11 +91,11 @@ abstract final class WordLists {
 
   static Future<void> delete(String id) async {
     lists.value = List.unmodifiable(lists.value.where((l) => l.id != id));
-    if (activeId.value == id) activeId.value = '';
+    if (activeId.value == id) activeId.value = WordChoice.forGrade();
     await _write();
   }
 
-  /// Plays the list with [id] (empty for the built-in words).
+  /// Plays the list with [id] (or a built-in choice: see [WordChoice]).
   static Future<void> setActive(String id) async {
     activeId.value = id;
     revision.value++;

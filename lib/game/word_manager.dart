@@ -188,9 +188,12 @@ class MemoryWordStatsStore implements WordStatsStore {
 ///     not yet mastered first (see [WordStats.mastered]), then the ones
 ///     not played for the longest time (never-played words before all of
 ///     them; ties in random order). So every run brings different
-///     words, and over a few runs every word in the list comes up. Each
-///     group of [rampSize] words is then put easiest first, so a course
-///     still warms up gently.
+///     words, and over a few runs every word in the list comes up.
+///     Words missed the last time they were played ("trouble words")
+///     come back first, but at most [troublePerGroup] in each group of
+///     [rampSize], so a run never feels like nothing but mistakes. Each
+///     group is then put easiest first, so a course still warms up
+///     gently.
 ///  3. If a course needs more words than the list has, the queue runs out
 ///     and is refilled: words missed this run first (most-missed first),
 ///     then the rest again, in the same order as above.
@@ -232,6 +235,17 @@ class WordManager {
   /// The queue is put easiest first in groups of this many words (the
   /// shortest course a player can choose).
   static const int rampSize = 5;
+
+  /// The most trouble words (missed the last time they were played) in
+  /// each group of [rampSize].
+  static const int troublePerGroup = 2;
+
+  /// Missed the last time it was played (in an earlier run: a word put
+  /// right later in the same run isn't trouble any more).
+  bool _isTrouble(SpellingWord w) {
+    final s = _stats[w.word];
+    return s != null && s.timesWrong > 0 && s.streak == 0;
+  }
 
   // ── Choosing words ──────────────────────────────────────────────
 
@@ -312,8 +326,26 @@ class WordManager {
           if (byLastSeen != 0) return byLastSeen;
           return tieBreak[a]!.compareTo(tieBreak[b]!);
         });
-    for (var i = 0; i < rest.length; i += rampSize) {
-      final group = rest.sublist(i, min(i + rampSize, rest.length));
+    // Trouble words first (the ones waiting longest first), a few in each
+    // group, the rest filling the groups in order.
+    final trouble = rest.where(_isTrouble).toList()
+      ..sort((a, b) {
+        final lastA = _stats[a.word]?.lastWrong ?? never;
+        final lastB = _stats[b.word]?.lastWrong ?? never;
+        return lastA.compareTo(lastB);
+      });
+    final others = rest.where((w) => !_isTrouble(w)).toList();
+    while (trouble.isNotEmpty || others.isNotEmpty) {
+      final group = <SpellingWord>[];
+      while (group.length < troublePerGroup && trouble.isNotEmpty) {
+        group.add(trouble.removeAt(0));
+      }
+      while (group.length < rampSize && others.isNotEmpty) {
+        group.add(others.removeAt(0));
+      }
+      while (group.length < rampSize && trouble.isNotEmpty) {
+        group.add(trouble.removeAt(0));
+      }
       final order = {for (final (n, w) in group.indexed) w: n};
       group.sort((a, b) {
         final byDifficulty = a.game.difficulty.compareTo(b.game.difficulty);

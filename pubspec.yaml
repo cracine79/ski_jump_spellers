@@ -67,6 +67,9 @@ flutter:
     # Recorded sounds (CC0): see docs/sounds.md.
     - assets/audio/animals/
     - assets/audio/music/
+    # The recorded voices (made by tools/build_voice.py): one folder each.
+    - assets/audio/voice/aoede/
+    - assets/audio/voice/rasalgethi/
     # Each skier's sprite sheet (made by tools/build_skier_sheet.py): Zack
     # in skier/, Ruby in girl_skier/. The raw art in their raw/ folders is
     # NOT bundled with the app.

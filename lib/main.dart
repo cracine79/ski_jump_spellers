@@ -7,6 +7,7 @@ import 'dart:async';
 import 'logic/app_settings.dart';
 import 'logic/word_lists.dart';
 import 'screens/start_screen.dart';
+import 'screens/word_picker_screen.dart';
 import 'services/music.dart';
 import 'logic/themes.dart';
 
@@ -32,7 +33,10 @@ class SkiJumpSpellersApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Palette.sky),
       ),
-      home: const StartScreen(),
+      // The first time, ask the player's grade before anything else.
+      home: AppSettings.grade.value == 0
+          ? const GradeScreen(next: StartScreen())
+          : const StartScreen(),
     );
   }
 }

@@ -22,7 +22,7 @@ import '../logic/snowflake_bank.dart';
 import '../logic/star_bank.dart';
 import '../logic/word_flow.dart';
 import '../services/sound_effects.dart';
-import '../services/speech.dart';
+import '../services/voice_speaker.dart';
 import '../services/music.dart';
 import 'characters_screen.dart';
 import 'widgets/hud.dart';
@@ -72,7 +72,7 @@ class _GameScreenState extends State<GameScreen> {
   late final WordFlow _flow =
       widget.wordFlow ??
       WordFlow(
-        speaker: TtsSpeaker(),
+        speaker: VoiceSpeaker(),
         sounds: GameSounds(),
         // The list picked in Settings (or the built-in words). Saves how
         // the player does with each word on the device.

@@ -106,10 +106,15 @@ class Animation:
 
 
 def animations(
-    files: dict[str, str], wipeout_rows: int, backflip_right_to_left: bool = True
+    files: dict[str, str],
+    wipeout_rows: int,
+    backflip_right_to_left: bool = True,
+    tricks: tuple[tuple[str, int], ...] = (),
 ) -> list[Animation]:
     """Every character has the same animations; only the file names (and
-    how the wipeout and backflip strips are laid out) differ."""
+    how the wipeout and backflip strips are laid out) differ. [tricks] are
+    the character's own signature tricks: (name, frames), drawn in
+    raw/<name>.png, left to right."""
     return [
         Animation("glide_cycle", files["glide_cycle"], 3, GROUND),
         Animation("turn_left", files["turn_left"], 1, GROUND),
@@ -129,6 +134,7 @@ def animations(
         Animation("spread_eagle", "spread_eagle.png", 4, AIR),
         Animation("iron_cross", "iron_cross.png", 4, AIR),
         Animation("portraits", "portraits.png", 5, PORTRAIT),
+        *(Animation(name, f"{name}.png", n, AIR) for name, n in tricks),
     ]
 
 
@@ -251,6 +257,7 @@ CHARACTERS = {
                 "turn_right": "turnihg right looking right.png",
             },
             wipeout_rows=2,
+            tricks=(("sky_sprint", 4), ("super_zack", 4)),
         ),
         helmet=zack_helmet,
         jacket=zack_jacket,
@@ -269,6 +276,7 @@ CHARACTERS = {
                 "turn_right": "turning-right.png",
             },
             wipeout_rows=1,
+            tricks=(("hair_flip", 4), ("cartwheel", 8)),
         ),
         helmet=ruby_helmet,
         jacket=ruby_jacket,
@@ -285,6 +293,7 @@ CHARACTERS = {
                 "turn_right": "turning_right.png",
             },
             wipeout_rows=1,
+            tricks=(("flap_flap", 4), ("torpedo", 8)),
         ),
         helmet=penny_teal,
         jacket=penny_jacket,
@@ -301,6 +310,7 @@ CHARACTERS = {
                 "turn_right": "turning_right.png",
             },
             wipeout_rows=1,
+            tricks=(("big_roar", 4), ("bear_roll", 8)),
         ),
         helmet=benny_helmet,
         jacket=benny_jacket,
@@ -317,6 +327,7 @@ CHARACTERS = {
                 "turn_right": "turning_right.png",
             },
             wipeout_rows=1,
+            tricks=(("antler_grab", 4), ("whirlybird", 8)),
             backflip_right_to_left=False,
         ),
         helmet=maple_pink,
@@ -334,6 +345,7 @@ CHARACTERS = {
                 "turn_right": "turning_right.png",
             },
             wipeout_rows=1,
+            tricks=(("fluff_puff", 4), ("yeti_tornado", 8)),
         ),
         helmet=yeti_blue,
         jacket=yeti_fur,
@@ -817,17 +829,33 @@ def build() -> None:
             ratios.append((ref["w"] + ref["h"]) / (img.width + img.height))
         return statistics.median(ratios)
 
+    def scale_like_tail_grab(name: str) -> float:
+        """A signature trick the reference doesn't have: its first and
+        last frames are the same upright pose as the tail grab's, so size
+        them like this character's tail grab."""
+        grab = raw["tail_grab"]
+        own = raw[name]
+        ratios = [
+            (grab[0].width + grab[0].height) / (own[0].width + own[0].height),
+            (grab[-1].width + grab[-1].height) / (own[-1].width + own[-1].height),
+        ]
+        return scales["tail_grab"] * statistics.median(ratios)
+
+    scales: dict[str, float] = {}
     frames: list[Frame] = []
     for anim in ANIMATIONS:
         if anim.kind == PORTRAIT:
             biggest = max(max(f.size) for f in raw[anim.name])
             scale = (PORTRAIT_SIZE - 2 * PADDING) / biggest
         else:
-            if reference:
+            if reference and anim.name in reference["animations"]:
                 scale = scale_like_reference(anim.name)
+            elif reference:
+                scale = scale_like_tail_grab(anim.name)
             else:
                 scale = target_helmet / helmet_width(anim.name)
             scale *= HAND_ADJUST.get(anim.name, 1.0)
+            scales[anim.name] = scale
         widths = []
         for i, (img, m) in enumerate(zip(raw[anim.name], measures[anim.name]), 1):
             size = (max(1, round(img.width * scale)), max(1, round(img.height * scale)))

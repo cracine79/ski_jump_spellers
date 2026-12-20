@@ -44,8 +44,9 @@ Rules:
 6. Avoid wrong options that spell a real word sounding the same as the
    answer (like "rite" for "write"). If you can't avoid one, add a field
    `"soundAlike": "rite"` to that word so it can be reviewed.
-7. **pattern** is one of: short_vowel, r_controlled, ou_ow, tch_ch,
-   silent_letter, wh, vowel_team, digraph.
+7. **pattern** is one of the patterns listed in
+   `lib/data/word_categories.dart` (e.g. short_vowel, vowel_team, oi_oy,
+   soft_c_g, le_ending, plural). Each pattern belongs to one category.
 8. **difficulty**: 1 (short, common words; one wrong option may be clearly
    wrong), 2 (typical for ages 8–9), 3 (longer or trickier words).
 9. **sentence**: short, friendly and clear for a 7-year-old, using the word

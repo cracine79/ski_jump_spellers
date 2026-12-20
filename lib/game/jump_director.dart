@@ -4,6 +4,7 @@ import 'dart:ui' show Offset;
 
 import 'package:flame/components.dart';
 
+import '../logic/app_settings.dart';
 import '../logic/jump_round.dart';
 import '../logic/reaction.dart';
 import '../logic/word_flow.dart';
@@ -294,7 +295,13 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
     final correct = chosen?.isCorrect ?? false;
     _superTrick = correct && game.stats.nextIsSuperTrick;
     // The trick for the streak this answer will make (if it's right).
-    _trick = correct ? Trick.forStreak(game.stats.streak + 1, _random) : null;
+    _trick = correct
+        ? Trick.forStreak(
+            game.stats.streak + 1,
+            _random,
+            signature: AppSettings.character.tricks,
+          )
+        : null;
     game.skier.takeOff();
     game.wordFlow?.sounds.takeoff();
     _bonusOnLanding = 0;

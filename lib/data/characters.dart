@@ -1,3 +1,5 @@
+import '../game/skier_moves.dart';
+
 /// The skiers a player can unlock by collecting stars.
 ///
 /// Edit this list to add characters or change how many stars each one
@@ -15,6 +17,7 @@ class SkiCharacter {
     this.waveFrames = const [],
     this.waveAspect = 556 / 708,
     this.sound,
+    this.tricks = const [],
   });
 
   /// Saved on the device, so don't change it once it's been used.
@@ -42,6 +45,9 @@ class SkiCharacter {
   /// played when they're unlocked or tapped. Null for none.
   final String? sound;
 
+  /// The character's own tricks: an everyday one and a super one.
+  final List<SignatureTrick> tricks;
+
   /// True if the character has their own sprite sheet.
   bool get hasArt => artFolder != null;
 }
@@ -58,6 +64,10 @@ const List<SkiCharacter> characters = [
       'assets/Homepage/title/title_wave_1.png',
       'assets/Homepage/title/title_wave_2.png',
     ],
+    tricks: [
+      SignatureTrick('sky_sprint', 'SKY SPRINT!'),
+      SignatureTrick.superTrick('super_zack', 'SUPER ZACK!', count: 4),
+    ],
   ),
   SkiCharacter(
     id: 'ruby',
@@ -67,6 +77,10 @@ const List<SkiCharacter> characters = [
     waveFrames: [
       'assets/Homepage/title/ruby_wave_1.png',
       'assets/Homepage/title/ruby_wave_2.png',
+    ],
+    tricks: [
+      SignatureTrick('hair_flip', 'HAIR FLIP!'),
+      SignatureTrick.superTrick('cartwheel', 'CARTWHEEL!'),
     ],
   ),
   // The animals, unlocked with stars.
@@ -82,6 +96,10 @@ const List<SkiCharacter> characters = [
     ],
     waveAspect: 588 / 712,
     sound: 'animals/penguin.m4a',
+    tricks: [
+      SignatureTrick('flap_flap', 'FLAP FLAP!'),
+      SignatureTrick.superTrick('torpedo', 'TORPEDO!'),
+    ],
   ),
   SkiCharacter(
     id: 'benny',
@@ -95,6 +113,10 @@ const List<SkiCharacter> characters = [
     ],
     waveAspect: 583 / 701,
     sound: 'animals/bear.m4a',
+    tricks: [
+      SignatureTrick('big_roar', 'BIG ROAR!'),
+      SignatureTrick.superTrick('bear_roll', 'BEAR ROLL!'),
+    ],
   ),
   SkiCharacter(
     id: 'moose',
@@ -108,6 +130,10 @@ const List<SkiCharacter> characters = [
     ],
     waveAspect: 544 / 707,
     sound: 'animals/moose.m4a',
+    tricks: [
+      SignatureTrick('antler_grab', 'ANTLER GRAB!'),
+      SignatureTrick.superTrick('whirlybird', 'WHIRLYBIRD!'),
+    ],
   ),
   SkiCharacter(
     id: 'yeti',
@@ -121,6 +147,11 @@ const List<SkiCharacter> characters = [
     ],
     waveAspect: 672 / 716,
     sound: 'animals/yeti.m4a',
+    tricks: [
+      SignatureTrick('fluff_puff', 'FLUFF PUFF!'),
+      SignatureTrick.superTrick('yeti_tornado', 'YETI TORNADO!'),
+      SignatureTrick.superTrick('backflip', 'DOUBLE BACKFLIP!', repeat: 2),
+    ],
   ),
 ];
 

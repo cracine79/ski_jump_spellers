@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game/theme.dart';
 import '../logic/app_settings.dart';
-import '../services/voices.dart';
+import '../services/voice_speaker.dart';
 import 'voice_screen.dart';
 import 'word_lists_screen.dart';
 import '../logic/word_lists.dart';
@@ -69,7 +69,7 @@ class SettingsScreen extends StatelessWidget {
                         title: 'Spelling lists',
                         subtitle:
                             'For grown-ups: add this week\'s words. '
-                            'Playing: ${WordLists.active?.name ?? 'built-in words'}.',
+                            'Playing: ${WordLists.activeName}.',
                         trailing: const Padding(
                           padding: EdgeInsets.only(right: 8),
                           child: Icon(
@@ -123,14 +123,14 @@ class SettingsScreen extends StatelessWidget {
                     // Shows the voice in use; tap to pick another.
                     ValueListenableBuilder<String>(
                       valueListenable: AppSettings.voiceId,
-                      builder: (context, _, _) => FutureBuilder<VoiceOption?>(
-                        future: Voices.chosen(),
+                      builder: (context, _, _) => FutureBuilder<String?>(
+                        future: VoiceSpeaker.nameInUse(),
                         builder: (context, snap) => _Card(
                           icon: Icons.record_voice_over_rounded,
                           title: 'Voice',
                           subtitle: snap.data == null
                               ? 'Who reads the words. Tap to pick.'
-                              : '${snap.data!.name} reads the words. '
+                              : '${snap.data!} reads the words. '
                                     'Tap to pick.',
                           trailing: const Padding(
                             padding: EdgeInsets.only(right: 8),

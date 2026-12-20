@@ -176,13 +176,27 @@ class Trick {
     for (var i = 1; i <= 8; i++) ('spin360_$i', share),
   ];
 
+  /// How often a character's own trick is picked over the shared ones.
+  static const signatureChance = 0.4;
+
   /// The trick for a right answer that makes the streak [streak]:
-  ///  1–2:  one grab
+  ///  1–2:  one grab, or the character's everyday trick
   ///  3–4:  a 360, or a 360 into a grab
-  ///  5+:   a backflip or a 720 (a super trick)
-  static Trick forStreak(int streak, Random random) {
+  ///  5+:   a backflip or a 720, or the character's super trick
+  /// [signature] is the character's own tricks (see [SignatureTrick]).
+  static Trick forStreak(
+    int streak,
+    Random random, {
+    List<SignatureTrick> signature = const [],
+  }) {
     T pick<T>(List<T> list) => list[random.nextInt(list.length)];
     final grab = pick(grabs.keys.toList());
+    final own = signature.where((s) => s.isSuper == (streak >= 5)).toList();
+    if (streak <= 2 || streak >= 5) {
+      if (own.isNotEmpty && random.nextDouble() < signatureChance) {
+        return pick(own).trick;
+      }
+    }
 
     if (streak >= 5) {
       return random.nextBool()
@@ -202,4 +216,46 @@ class Trick {
     }
     return Trick('${grabs[grab]}!', _grab(grab));
   }
+}
+
+/// A trick only one character can do, drawn in `raw/<frames>.png` and cut
+/// into the sheet by tools/build_skier_sheet.py.
+class SignatureTrick {
+  /// An everyday trick (streaks of 1–2): 4 frames, held like a grab.
+  const SignatureTrick(this.frames, this.name)
+    : count = 4,
+      isSuper = false,
+      repeat = 1;
+
+  /// A super trick (streaks of 5+). 4 frames are held like a grab; more
+  /// are played evenly, like a spin. [repeat] plays them more than once
+  /// (the Yeti's double backflip).
+  const SignatureTrick.superTrick(
+    this.frames,
+    this.name, {
+    this.count = 8,
+    this.repeat = 1,
+  }) : isSuper = true;
+
+  /// The animation's name on the sheet, e.g. "sky_sprint".
+  final String frames;
+
+  /// Shown on screen, e.g. "SKY SPRINT!".
+  final String name;
+  final int count;
+  final bool isSuper;
+  final int repeat;
+
+  /// Every frame name, in order.
+  List<String> get frameNames => [
+    for (var i = 1; i <= count; i++) '${frames}_$i',
+  ];
+
+  Trick get trick => Trick(name, [
+    for (var r = 0; r < repeat; r++)
+      if (count == 4)
+        ...Trick._grab(frames)
+      else
+        for (final f in frameNames) (f, 1.0),
+  ], isSuper: isSuper);
 }

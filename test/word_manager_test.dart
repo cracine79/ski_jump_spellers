@@ -208,4 +208,40 @@ void main() {
     expect(manager.next(), same(second));
     expect(manager.next(), same(hard));
   });
+
+  test('words missed last time come back first, a few per group', () async {
+    final now = DateTime(2026, 12, 18);
+    final store = MemoryWordStatsStore();
+    // Five words missed in an earlier run (and never put right)...
+    final missed = sampleWords.skip(20).take(5).toList();
+    for (final (i, w) in missed.indexed) {
+      store.saved[w.word] = WordStats(
+        word: w.word,
+        timesSeen: 1,
+        timesWrong: 1,
+        lastSeen: now.subtract(Duration(hours: 5 - i)),
+        lastWrong: now.subtract(Duration(hours: 5 - i)),
+      );
+    }
+    // ...and one missed, then got right in a later run: not trouble now.
+    final fixed = sampleWords[40];
+    store.saved[fixed.word] = WordStats(
+      word: fixed.word,
+      timesSeen: 2,
+      timesWrong: 1,
+      streak: 1,
+      lastSeen: now,
+      lastWrong: now.subtract(const Duration(days: 1)),
+    );
+    final manager = WordManager(sampleWords, store: store, random: Random(2));
+    await manager.load();
+    final first15 = [for (var i = 0; i < 15; i++) manager.next()];
+    // Two in each group of five, the longest-waiting first.
+    for (var g = 0; g < 3; g++) {
+      final group = first15.skip(g * 5).take(5).toSet();
+      final expected = missed.skip(g * 2).take(2).toSet();
+      expect(group.intersection(missed.toSet()), expected, reason: 'group $g');
+    }
+    expect(first15, isNot(contains(fixed)));
+  });
 }

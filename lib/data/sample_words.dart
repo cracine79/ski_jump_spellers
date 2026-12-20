@@ -1,6 +1,12 @@
 import '../models/spelling_word.dart';
+import 'grade_1_words.dart';
+import 'grade_2_words.dart';
+import 'grade_3_words.dart';
+import 'grade_4_words.dart';
 
-/// Starter word list: 81 words, grouped by spelling pattern.
+/// The built-in words: the first 81, grouped by spelling pattern, plus
+/// the words in grade_1_words.dart to grade_4_words.dart. Each word's
+/// pattern puts it in a category (see word_categories.dart).
 ///
 /// How each puzzle is written:
 ///  - "display" is the word with ONE "_" where the gap is (e.g. "_ite"),
@@ -1082,4 +1088,8 @@ const List<SpellingWord> sampleWords = [
       difficulty: 1,
     ),
   ),
+  ...grade1Words,
+  ...grade2Words,
+  ...grade3Words,
+  ...grade4Words,
 ];

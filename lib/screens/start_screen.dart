@@ -12,6 +12,7 @@ import 'settings_screen.dart';
 import 'shop_screen.dart';
 import 'start_layout.dart';
 import 'trophies_screen.dart';
+import 'word_picker_screen.dart';
 import 'widgets/start_widgets.dart';
 import 'widgets/glossy_button.dart';
 
@@ -158,6 +159,15 @@ class StartScreen extends StatelessWidget {
                             labelSize: labelSize,
                             onPressed: () =>
                                 _open(context, const CharactersScreen()),
+                          ),
+                          _smallButton(
+                            icon: Icons.menu_book_rounded,
+                            label: 'Words',
+                            colors: LogoColors.green,
+                            size: small,
+                            labelSize: labelSize,
+                            onPressed: () =>
+                                _open(context, const WordPickerScreen()),
                           ),
                           _smallButton(
                             icon: Icons.settings_rounded,
