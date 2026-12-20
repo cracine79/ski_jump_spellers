@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/characters.dart';
 import '../../game/theme.dart';
+import 'snowball_prank.dart' show SnowballThrow;
 
 // The moving parts of the start screen: the logo, falling snow, the
 // waving skier, the snow's tracks and sparkles, and a "pulse" for the
@@ -193,6 +194,13 @@ class IdleSkier extends StatefulWidget {
   /// Waves 1-2-1-2, then rests on frame 1 for this long.
   static const pause = 2.0;
 
+  /// The snowball-throwing pictures are bigger than the waving ones, by
+  /// this much of the waving picture's width on each side and of its
+  /// height on top (a throwing arm reaches further). Must match PAD_SIDE
+  /// and PAD_TOP in tools/build_snowball_art.py.
+  static const snowballPadSide = 0.25;
+  static const snowballPadTop = 0.12;
+
   /// The bob: this many pixels up and down, once every [bobTime] seconds.
   static const bob = 3.5;
   static const bobTime = 2.0;
@@ -266,7 +274,7 @@ class _IdleSkierState extends State<IdleSkier> {
     // Load everyone's pictures now, so the first swap (or a change of
     // character) doesn't flash.
     for (final c in characters) {
-      for (final frame in c.waveFrames) {
+      for (final frame in [...c.waveFrames, ...c.snowballFrames]) {
         precacheImage(AssetImage(frame), context);
       }
     }
@@ -306,16 +314,30 @@ class _IdleSkierState extends State<IdleSkier> {
               ),
               Positioned(
                 bottom: below - sink,
-                child: Image.asset(
-                  widget.character.waveFrames[IdleSkier.frameAt(t)],
-                  height: height,
-                  width: width,
-                  // Keep showing the old frame until the new one is
-                  // ready, rather than flashing empty.
-                  gaplessPlayback: true,
-                  filterQuality: FilterQuality.medium,
-                  excludeFromSemantics: true,
-                ),
+                child: switch (SnowballThrow.frameAt(
+                  SnowballThrow.time.value,
+                )) {
+                  // Throwing a snowball (see snowball_prank.dart).
+                  final n? when widget.character.snowballFrames.isNotEmpty =>
+                    Image.asset(
+                      widget.character.snowballFrames[n],
+                      height: height * (1 + IdleSkier.snowballPadTop),
+                      width: width * (1 + 2 * IdleSkier.snowballPadSide),
+                      gaplessPlayback: true,
+                      filterQuality: FilterQuality.medium,
+                      excludeFromSemantics: true,
+                    ),
+                  _ => Image.asset(
+                    widget.character.waveFrames[IdleSkier.frameAt(t)],
+                    height: height,
+                    width: width,
+                    // Keep showing the old frame until the new one is
+                    // ready, rather than flashing empty.
+                    gaplessPlayback: true,
+                    filterQuality: FilterQuality.medium,
+                    excludeFromSemantics: true,
+                  ),
+                },
               ),
               // The drift in front of the skis.
               Positioned.fill(

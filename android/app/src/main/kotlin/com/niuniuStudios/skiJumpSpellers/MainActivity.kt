@@ -1,4 +1,4 @@
-package com.example.ski_jump_spellers
+package com.niuniuStudios.skiJumpSpellers
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -268,6 +268,12 @@ abstract final class MenuSounds {
   /// A bright brass fanfare for unlocking a character.
   static Future<void> fanfare() => _play('fanfare.wav', 0.8);
 
+  /// A quick swoosh: a snowball thrown at the screen.
+  static Future<void> throwSwoosh() => _play('swoosh.wav', 0.7);
+
+  /// A snowy "poof": the snowball hitting the screen.
+  static Future<void> splat() => _play('poof.wav', 0.9);
+
   /// The character's own sound (the husky's howl, the penguin's squawk,
   /// ...), if it has one.
   static Future<void> animal(SkiCharacter c) async {

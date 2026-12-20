@@ -48,6 +48,17 @@ class SkiCharacter {
   /// The character's own tricks: an everyday one and a super one.
   final List<SignatureTrick> tricks;
 
+  /// The three pictures of the character throwing a snowball at the
+  /// screen (packing it, winding up, thrown), made by
+  /// tools/build_snowball_art.py next to the waving ones. They're bigger
+  /// than the waving pictures (see IdleSkier.snowballPadSide).
+  List<String> get snowballFrames => waveFrames.isEmpty
+      ? const []
+      : [
+          for (var n = 1; n <= 3; n++)
+            waveFrames.first.replaceFirst('_wave_1', '_snowball_$n'),
+        ];
+
   /// True if the character has their own sprite sheet.
   bool get hasArt => artFolder != null;
 }

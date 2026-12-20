@@ -517,6 +517,19 @@ final List<GameBadge> allBadges = [
     hint: (_) => 'Wipe out twice and still finish the run',
     secret: true,
   ),
+  // Earned on the start screen, not at the end of a run (see
+  // BadgeBook.awardNow), so nothing in a run measures it.
+  GameBadge(
+    id: snowballSurpriseId,
+    name: 'Snowball Surprise',
+    group: BadgeGroup.secrets,
+    icon: Icons.ac_unit_rounded,
+    color: Color(0xFF7FC8FF),
+    goals: const [1],
+    measure: (_) => 0,
+    hint: (_) => 'Leave the start screen alone for a minute',
+    secret: true,
+  ),
   ...mountainBadges,
 ];
 
@@ -602,6 +615,9 @@ List<String> _gradeWords(int grade) => [
 
 bool _allMastered(BadgeFacts f, List<String> words) =>
     words.isNotEmpty && words.every(f.masteredWords.contains);
+
+/// The secret badge for the snowball thrown at an idle start screen.
+const snowballSurpriseId = 'snowball_surprise';
 
 /// A badge reached at [level] (shown as new on the results screen).
 typedef EarnedBadge = ({GameBadge badge, int level});
@@ -701,5 +717,17 @@ abstract final class BadgeBook {
     }
     if (earned.isNotEmpty) await store.saveLevels(levels);
     return earned;
+  }
+
+  /// Gives the one-level badge [id] straight away (for badges earned
+  /// outside a run). Returns it if it's new, or null if it was already
+  /// earned.
+  static Future<GameBadge?> awardNow(BadgeStore store, String id) async {
+    final levels = await store.levels();
+    if ((levels[id] ?? 0) > 0) return null;
+    final badge = allBadges.firstWhere((b) => b.id == id);
+    levels[id] = 1;
+    await store.saveLevels(levels);
+    return badge;
   }
 }

@@ -19,18 +19,24 @@ import 'widgets/storybook.dart';
 
 /// Asks a multiplication question (like 7 × 6) before letting someone
 /// into the grown-ups' screens. True if they answered it.
-Future<bool> showParentGate(BuildContext context, {Random? random}) async {
+/// [task] finishes "To ..., answer:", like "change spelling lists".
+Future<bool> showParentGate(
+  BuildContext context, {
+  Random? random,
+  String task = 'change spelling lists',
+}) async {
   final ok = await showDialog<bool>(
     context: context,
-    builder: (_) => _ParentGate(random: random ?? Random()),
+    builder: (_) => _ParentGate(random: random ?? Random(), task: task),
   );
   return ok ?? false;
 }
 
 class _ParentGate extends StatefulWidget {
-  const _ParentGate({required this.random});
+  const _ParentGate({required this.random, required this.task});
 
   final Random random;
+  final String task;
 
   @override
   State<_ParentGate> createState() => _ParentGateState();
@@ -87,7 +93,7 @@ class _ParentGateState extends State<_ParentGate> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'To change spelling lists, answer:  $_a × $_b = ?',
+            'To ${widget.task}, answer:  $_a × $_b = ?',
             style: const TextStyle(fontSize: 17, color: Palette.ink),
           ),
           const SizedBox(height: 12),

@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../game/theme.dart';
 import '../logic/app_settings.dart';
 import '../services/voice_speaker.dart';
+import 'privacy_screen.dart';
 import 'voice_screen.dart';
+import 'word_lists_screen.dart' show showParentGate;
 import 'widgets/storybook.dart';
 
-/// The player's settings: spelling lists (for grown-ups), sound effects
-/// and music on or off, the reading voice, and words per course.
+/// The player's settings: sound effects and music on or off, the reading
+/// voice, words per course, and the privacy policy (for grown-ups).
 /// Changes are saved on the device straight away (see [AppSettings]).
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -159,6 +161,35 @@ class SettingsScreen extends StatelessWidget {
                           ],
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 14),
+                    // For grown-ups: behind the grown-up question.
+                    _Card(
+                      icon: Icons.shield_rounded,
+                      title: 'Privacy Policy',
+                      subtitle: 'For grown-ups.',
+                      trailing: const Padding(
+                        padding: EdgeInsets.only(right: 8),
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          color: Palette.ink,
+                          size: 34,
+                        ),
+                      ),
+                      onTap: () async {
+                        final navigator = Navigator.of(context);
+                        if (!await showParentGate(
+                          context,
+                          task: 'read the privacy policy',
+                        )) {
+                          return;
+                        }
+                        await navigator.push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const PrivacyScreen(),
+                          ),
+                        );
+                      },
                     ),
                     // Only when running from your computer.
                     if (kDebugMode) ...[
