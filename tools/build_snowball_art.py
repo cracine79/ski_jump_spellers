@@ -12,6 +12,9 @@ Writes assets/Homepage/title/<name>_snowball_1.png to _3.png. Each is the
 waving picture's box grown by PAD_SIDE of its width on the left and right
 and PAD_TOP of its height above (a throwing arm can reach past the waving
 picture), drawn by the game with the same padding (IdleSkier.snowballPad).
+Also cuts assets/Homepage/snowball_splat_drips.png (the splat on the
+screen) into its fluffy top and its drips: see build_splat.
+
 Also writes build/snowball_preview.png to check them by eye.
 
 Run: tools/.venv/bin/python tools/build_snowball_art.py
@@ -143,5 +146,30 @@ def preview(rows: list[list[Image.Image]]) -> None:
     print(f"preview: {out}")
 
 
+def build_splat() -> None:
+    """The splat on the screen, cut in two across the top of the drips:
+    snowball_splat_top.png (the fluffy splat) and snowball_splat_drips.png
+    (just the drips, which the game stretches downwards as it melts)."""
+    splat = Image.open(ROOT / "assets" / "Homepage" / "snowball_splat_drips.png").convert("RGBA")
+    splat = splat.crop(visible_box(splat))
+    width = 900
+    splat = splat.resize((width, round(splat.height * width / splat.width)), Image.LANCZOS)
+    alpha = splat.getchannel("A").point(lambda v: 255 if v > 40 else 0)
+    # The drips start where a row is mostly empty: the first such row
+    # below the middle.
+    widest = max(alpha.crop((0, y, width, y + 1)).histogram()[255] for y in range(splat.height))
+    cut = next(
+        y for y in range(splat.height // 2, splat.height)
+        if alpha.crop((0, y, width, y + 1)).histogram()[255] < widest * 0.5
+    )
+    # A few rows higher, so the cut is across the drips' tops where they
+    # leave the splat, not through any round edge.
+    cut -= 6
+    splat.crop((0, 0, width, cut)).save(TITLE / "snowball_splat_top.png", optimize=True)
+    splat.crop((0, cut, width, splat.height)).save(TITLE / "snowball_splat_drips.png", optimize=True)
+    print(f"snowball_splat: {splat.size}, drips from {cut} ({cut / splat.height:.3f} down)")
+
+
 if __name__ == "__main__":
+    build_splat()
     preview([build(name, folder) for name, folder in SOURCES.items()])

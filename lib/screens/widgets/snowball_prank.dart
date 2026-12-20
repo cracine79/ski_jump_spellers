@@ -16,7 +16,7 @@ import 'glossy_button.dart' show LogoColors;
 //
 //   SnowballThrow  the timeline, and how far into a throw we are
 //   SnowballPrank  wraps the start screen: the idle timer, and starts a throw
-//   SnowballSplat  draws the flying snowball and the splat on the glass
+//   SnowballSplat  the flying snowball, then the splat on the glass melting
 //
 // IdleSkier (start_widgets.dart) shows the throwing pictures while
 // [SnowballThrow.time] says so.
@@ -36,9 +36,10 @@ abstract final class SnowballThrow {
   /// The snowball flies from the hand until it hits the screen.
   static const hit = 1.8;
 
-  /// The splat stays until this, then slides down and fades by [end].
-  static const slide = 3.2;
-  static const end = 4.8;
+  /// The splat stays until this, then melts and slides down, gone by
+  /// [end].
+  static const slide = 3.1;
+  static const end = 5.6;
 
   /// Which throwing picture (0, 1 or 2) to show [t] seconds in, or null
   /// to show the waving ones.
@@ -162,9 +163,13 @@ class _SnowballPrankState extends State<SnowballPrank>
 }
 
 /// The snowball flying from the skier's hand ([from]) at the screen,
-/// then the splat on the glass at [at], which slides down and melts.
+/// then the splat on the glass at [at], which melts and slides down.
 /// Draws nothing between throws, and lets touches through.
-class SnowballSplat extends StatelessWidget {
+///
+/// The splat is drawn art in two parts (made by
+/// tools/build_snowball_art.py): the fluffy splat, and its drips below,
+/// which stretch longer as it melts.
+class SnowballSplat extends StatefulWidget {
   const SnowballSplat({
     super.key,
     required this.from,
@@ -175,46 +180,167 @@ class SnowballSplat extends StatelessWidget {
   /// Where the snowball leaves the hand, and the middle of the splat.
   final Offset from, at;
 
-  /// The splat's radius.
+  /// How big the splat is: about a third of its width.
   final double size;
+
+  static const top = 'assets/Homepage/title/snowball_splat_top.png';
+  static const drips = 'assets/Homepage/title/snowball_splat_drips.png';
+
+  /// The two pictures' sizes (they're the same width).
+  static const pictureWidth = 900.0;
+  static const topHeight = 690.0;
+  static const dripsHeight = 348.0;
+
+  /// How [t] seconds into the throw the splat looks: how far it has slid
+  /// down (as a fraction of [size]), how many times longer the drips are,
+  /// and how opaque it is.
+  static ({double slid, double drip, double opacity}) meltAt(double t) {
+    final since = (t - SnowballThrow.hit).clamp(0.0, double.infinity);
+    final melt = Curves.easeIn.transform(
+      ((t - SnowballThrow.slide) / (SnowballThrow.end - SnowballThrow.slide))
+          .clamp(0.0, 1.0),
+    );
+    return (
+      slid: melt * 1.8,
+      // The drips creep a little while it sits there, then run.
+      drip: 1 + min(since, 1.3) * 0.12 + melt * 1.3,
+      // Solid while it starts sliding, then fades: see-through snow
+      // looks messy over the skier.
+      opacity: 1 - Curves.easeIn.transform(((melt - 0.35) / 0.65).clamp(0, 1)),
+    );
+  }
+
+  @override
+  State<SnowballSplat> createState() => _SnowballSplatState();
+}
+
+class _SnowballSplatState extends State<SnowballSplat> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Ready before the first throw, so the splat doesn't flash in late.
+    precacheImage(const AssetImage(SnowballSplat.top), context);
+    precacheImage(const AssetImage(SnowballSplat.drips), context);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final r = widget.size;
+    final width = r * 3.2;
+    final scale = width / SnowballSplat.pictureWidth;
+    final topHeight = SnowballSplat.topHeight * scale;
     return IgnorePointer(
       child: ValueListenableBuilder<double?>(
         valueListenable: SnowballThrow.time,
-        builder: (context, t, _) => t == null || t < SnowballThrow.thrown
-            ? const SizedBox.expand()
-            : CustomPaint(
-                size: Size.infinite,
-                painter: _SplatPainter(t: t, from: from, at: at, r: size),
+        builder: (context, t, _) {
+          if (t == null || t < SnowballThrow.thrown) {
+            return const SizedBox.expand();
+          }
+          final since = t - SnowballThrow.hit;
+          // Pops in with a little wobble.
+          final pop = since < 0
+              ? 0.0
+              : since < 0.3
+              ? 0.55 + 0.45 * Curves.elasticOut.transform(since / 0.3)
+              : 1.0;
+          final melt = SnowballSplat.meltAt(t);
+          final dripsHeight = SnowballSplat.dripsHeight * scale * melt.drip;
+          // The middle of the fluffy part sits at [at], then slides down.
+          final left = widget.at.dx - width / 2;
+          final top = widget.at.dy + melt.slid * r - topHeight / 2;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (since >= 0 && melt.opacity > 0)
+                Positioned(
+                  left: left,
+                  top: top,
+                  width: width,
+                  height: topHeight + dripsHeight,
+                  child: Opacity(
+                    opacity: melt.opacity,
+                    child: Transform.scale(
+                      scale: pop,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          // Stretched down as it melts. Tucked up a pixel
+                          // under the top so no seam shows.
+                          Positioned(
+                            left: 0,
+                            top: topHeight - 1,
+                            width: width,
+                            height: dripsHeight + 1,
+                            child: Image.asset(
+                              SnowballSplat.drips,
+                              fit: BoxFit.fill,
+                              filterQuality: FilterQuality.medium,
+                              gaplessPlayback: true,
+                              excludeFromSemantics: true,
+                            ),
+                          ),
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            width: width,
+                            height: topHeight,
+                            child: Image.asset(
+                              SnowballSplat.top,
+                              fit: BoxFit.fill,
+                              filterQuality: FilterQuality.medium,
+                              gaplessPlayback: true,
+                              excludeFromSemantics: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              // The flying snowball, then "SPLAT!".
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _SplatPainter(
+                    t: t,
+                    from: widget.from,
+                    at: widget.at,
+                    r: r,
+                    pop: pop,
+                  ),
+                ),
               ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
+/// The snowball on its way, then the word "SPLAT!" over the splat.
 class _SplatPainter extends CustomPainter {
   _SplatPainter({
     required this.t,
     required this.from,
     required this.at,
     required this.r,
+    required this.pop,
   });
 
-  final double t, r;
+  final double t, r, pop;
   final Offset from, at;
 
   static const _ink = LogoColors.navy;
-  static const _shade = Color(0xFFC8DFF7);
-  static const _deep = Color(0xFFA0C3EB);
+
+  /// The splat picture's snow colours, so the snowball matches it.
+  static const _shade = Color(0xFFCFE2F7);
 
   @override
   void paint(Canvas canvas, Size size) {
     if (t < SnowballThrow.hit) {
       _ball(canvas);
     } else {
-      _splat(canvas);
+      _label(canvas);
     }
   }
 
@@ -236,159 +362,37 @@ class _SplatPainter extends CustomPainter {
     );
   }
 
-  /// A lumpy round blob, the same every time for the same [seed].
-  static Path _blob(Offset c, double r, int seed, {int lobes = 14}) {
-    final random = Random(seed);
-    final amps = [
-      for (var i = 0; i < lobes; i++) 0.88 + random.nextDouble() * 0.3,
-    ];
-    final path = Path();
-    const steps = 120;
-    for (var i = 0; i <= steps; i++) {
-      final a = i / steps * 2 * pi;
-      final u = a / (2 * pi) * lobes;
-      final k = u.floor() % lobes;
-      final s = (1 - cos((u - u.floor()) * pi)) / 2;
-      final rr = r * (amps[k] * (1 - s) + amps[(k + 1) % lobes] * s);
-      final p = c + Offset(cos(a) * rr, sin(a) * rr);
-      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-    }
-    return path..close();
-  }
-
-  void _splat(Canvas canvas) {
-    final since = t - SnowballThrow.hit;
-    // Pops in with a little wobble.
-    final pop = since < 0.25
-        ? 0.6 + 0.4 * Curves.elasticOut.transform((since / 0.25).clamp(0, 1))
-        : 1.0;
-    // Then slides down and melts away.
-    final melt =
-        ((t - SnowballThrow.slide) / (SnowballThrow.end - SnowballThrow.slide))
-            .clamp(0.0, 1.0);
-    final drop = Curves.easeIn.transform(melt) * r * 2.4;
-    final drip = 1 + since.clamp(0, 1.4) * 0.5 + melt * 1.5;
-    // Solid while it starts sliding, then fades: see-through snow looked
-    // messy over the skier.
-    final opacity =
-        1 - Curves.easeIn.transform(((melt - 0.35) / 0.65).clamp(0.0, 1.0));
-    if (opacity <= 0) return;
-
-    final c = at + Offset(0, drop);
-    final rr = r * pop;
-    var shape = _blob(c, rr, 5);
-    final random = Random(11);
-    for (var i = 0; i < 10; i++) {
-      final a = i / 10 * 2 * pi + (random.nextDouble() - 0.5) * 0.4;
-      final dist = rr * (1.22 + random.nextDouble() * 0.33);
-      final s = rr * (0.06 + random.nextDouble() * 0.07);
-      if (sin(a) > 0.6) continue; // None below: the drips are there.
-      shape = Path.combine(
-        PathOperation.union,
-        shape,
-        Path()..addOval(
-          Rect.fromCircle(
-            center: c + Offset(cos(a) * dist, sin(a) * dist),
-            radius: s,
-          ),
-        ),
-      );
-    }
-    for (final (x, l, w) in const [
-      (-0.5, 0.55, 0.12),
-      (-0.12, 0.95, 0.15),
-      (0.3, 0.7, 0.11),
-      (0.62, 0.4, 0.09),
-    ]) {
-      final dx = c.dx + rr * x;
-      final top = c.dy + rr * 0.5;
-      final bottom = top + rr * (0.5 + l * 0.6 * drip);
-      shape = Path.combine(
-        PathOperation.union,
-        shape,
-        Path()
-          ..addRRect(
-            RRect.fromLTRBR(
-              dx - w * rr,
-              top,
-              dx + w * rr,
-              bottom,
-              Radius.circular(w * rr),
-            ),
-          )
-          ..addOval(
-            Rect.fromCircle(center: Offset(dx, bottom), radius: w * rr * 1.3),
-          ),
-      );
-    }
-
-    canvas.saveLayer(
-      null,
-      Paint()..color = Colors.white.withValues(alpha: opacity),
+  /// "SPLAT!", tilted, over the fresh splat; gone as it starts to melt.
+  void _label(Canvas canvas) {
+    final fade = 1 - ((t - SnowballThrow.slide) / 0.3).clamp(0.0, 1.0);
+    if (fade <= 0) return;
+    final style = TextStyle(
+      fontSize: r * 0.62,
+      fontWeight: FontWeight.w900,
+      letterSpacing: 2,
     );
-    canvas.drawPath(
-      shape,
-      Paint()
-        ..color = _ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * 0.07
-        ..strokeJoin = StrokeJoin.round,
-    );
-    canvas.drawPath(shape, Paint()..color = _shade);
-    // The bright, fluffy front of it.
     canvas.save();
-    canvas.clipPath(shape);
-    canvas.drawPath(
-      _blob(c - Offset(rr * 0.1, rr * 0.12), rr * 0.8, 5),
-      Paint()..color = Colors.white,
-    );
-    canvas.restore();
-    final dots = Random(3);
-    for (var i = 0; i < 16; i++) {
-      final a = dots.nextDouble() * 2 * pi;
-      final dist = rr * (0.15 + dots.nextDouble() * 0.55);
-      canvas.drawCircle(
-        c + Offset(cos(a) * dist, sin(a) * dist * 0.8),
-        rr * (0.025 + dots.nextDouble() * 0.025),
-        Paint()..color = _deep,
-      );
-    }
-    canvas.restore();
-
-    // SPLAT!, tilted, while it's fresh.
-    if (melt == 0 || since < 1.0) {
-      final label = TextSpan(
-        text: 'SPLAT!',
-        style: TextStyle(
-          fontSize: r * 0.62,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 2,
+    canvas.translate(at.dx, at.dy - r * 1.95);
+    canvas.rotate(-0.14);
+    canvas.scale(pop);
+    for (final paint in [
+      Paint()
+        ..color = _ink.withValues(alpha: fade)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.12
+        ..strokeJoin = StrokeJoin.round,
+      Paint()..color = Palette.yellow.withValues(alpha: fade),
+    ]) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: 'SPLAT!',
+          style: style.copyWith(foreground: paint),
         ),
-      );
-      final fade = (1 - ((t - SnowballThrow.slide) / 0.3).clamp(0.0, 1.0));
-      canvas.save();
-      canvas.translate(at.dx, at.dy - r * 1.55);
-      canvas.rotate(-0.14);
-      canvas.scale(pop);
-      for (final paint in [
-        Paint()
-          ..color = _ink.withValues(alpha: fade)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = r * 0.12
-          ..strokeJoin = StrokeJoin.round,
-        Paint()..color = Palette.yellow.withValues(alpha: fade),
-      ]) {
-        final tp = TextPainter(
-          text: TextSpan(
-            text: label.text,
-            style: label.style!.copyWith(foreground: paint),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
-      }
-      canvas.restore();
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
     }
+    canvas.restore();
   }
 
   @override

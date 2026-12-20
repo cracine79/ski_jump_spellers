@@ -15,6 +15,24 @@ void main() {
     expect(SnowballThrow.end, greaterThan(SnowballThrow.slide));
   });
 
+  test('the splat sits, then slides down, drips longer and fades', () {
+    final fresh = SnowballSplat.meltAt(SnowballThrow.hit);
+    expect(fresh.opacity, 1);
+    expect(fresh.slid, 0);
+    expect(fresh.drip, 1);
+    final sitting = SnowballSplat.meltAt(SnowballThrow.slide);
+    expect(sitting.slid, 0);
+    expect(sitting.opacity, 1);
+    expect(sitting.drip, greaterThan(1));
+    final melting = SnowballSplat.meltAt(
+      (SnowballThrow.slide + SnowballThrow.end) / 2,
+    );
+    expect(melting.slid, greaterThan(0));
+    expect(melting.drip, greaterThan(sitting.drip));
+    final gone = SnowballSplat.meltAt(SnowballThrow.end);
+    expect(gone.opacity, 0);
+  });
+
   test('every character with waving pictures has three throwing ones', () {
     for (final c in characters.where((c) => c.waveFrames.isNotEmpty)) {
       expect(c.snowballFrames, hasLength(3), reason: c.name);
@@ -56,7 +74,7 @@ void main() {
     expect(SnowballThrow.time.value, isNotNull);
 
     // At the end, the secret badge.
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     expect(SnowballThrow.time.value, isNull);
     expect(find.text('Snowball Surprise'), findsWidgets);
