@@ -1231,6 +1231,20 @@ class _BadgeRevealState extends State<BadgeReveal>
                 height: 1.15,
               ),
             ),
+            if (b.badge.tipAt(b.level) case final tip?)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  tip,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: big ? 15 : 13,
+                    fontWeight: FontWeight.w900,
+                    color: Palette.yellow,
+                    height: 1.15,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

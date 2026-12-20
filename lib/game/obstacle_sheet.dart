@@ -88,7 +88,7 @@ class ObstacleSheet {
   static Future<ObstacleSheet?> forTheme(String themeId) =>
       _themes[themeId] ??= () async {
         try {
-          return _loadedThemes[themeId] = await _read(
+          return _loadedThemes[themeId] = await read(
             '${folder}themes/',
             '${themeId}_sheet',
           );
@@ -98,9 +98,11 @@ class ObstacleSheet {
       }();
 
   static Future<ObstacleSheet> _load() async =>
-      _loaded = await _read(folder, 'obstacle_sheet');
+      _loaded = await read(folder, 'obstacle_sheet');
 
-  static Future<ObstacleSheet> _read(String dir, String name) async {
+  /// Reads `<dir><name>.png` and its JSON map. Any sheet made the same
+  /// way can be read with it (the themed scenery uses it too).
+  static Future<ObstacleSheet> read(String dir, String name) async {
     final text = await rootBundle.loadString('$dir$name.json');
     final json = jsonDecode(text) as Map<String, dynamic>;
     final image = await Images(prefix: dir).load('$name.png');

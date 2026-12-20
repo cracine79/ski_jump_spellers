@@ -135,7 +135,12 @@ abstract final class SkierMoves {
 /// share of the trick's time. The shares are stretched to fit however
 /// long the skier is in the air.
 class Trick {
-  const Trick(this.name, this.keys, {this.isSuper = false});
+  const Trick(
+    this.name,
+    this.keys, {
+    this.isSuper = false,
+    this.signature = false,
+  });
 
   /// Shown on screen in big letters, e.g. "360 TAIL GRAB!".
   final String name;
@@ -145,6 +150,9 @@ class Trick {
 
   /// A super trick (streak of 5 or more): higher, with a bigger party.
   final bool isSuper;
+
+  /// The character's own trick (see [SignatureTrick]).
+  final bool signature;
 
   /// The trick as an animation lasting [seconds].
   SkierMove fitTo(double seconds) {
@@ -251,11 +259,16 @@ class SignatureTrick {
     for (var i = 1; i <= count; i++) '${frames}_$i',
   ];
 
-  Trick get trick => Trick(name, [
-    for (var r = 0; r < repeat; r++)
-      if (count == 4)
-        ...Trick._grab(frames)
-      else
-        for (final f in frameNames) (f, 1.0),
-  ], isSuper: isSuper);
+  Trick get trick => Trick(
+    name,
+    [
+      for (var r = 0; r < repeat; r++)
+        if (count == 4)
+          ...Trick._grab(frames)
+        else
+          for (final f in frameNames) (f, 1.0),
+    ],
+    isSuper: isSuper,
+    signature: true,
+  );
 }

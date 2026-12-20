@@ -83,7 +83,7 @@ void main() {
         ),
       ];
       Voices.refresh();
-      // Aoede is recorded, Rasalgethi isn't yet.
+      // Ruby's voice is recorded, Zack's isn't yet.
       VoiceClips.loader = (v) async =>
           v.id == 'aoede' ? _clips : VoiceClips.none;
       VoiceClips.reset();
@@ -91,7 +91,7 @@ void main() {
     });
 
     test('the first recorded voice is used until another is picked', () async {
-      expect(await VoiceSpeaker.nameInUse(), 'Aoede');
+      expect(await VoiceSpeaker.nameInUse(), 'Ruby');
       expect(
         await VoiceSpeaker.plan(
           'Gnarly jump coming up! Spell bird!',
@@ -111,13 +111,13 @@ void main() {
       final speaker = FakeSpeaker();
       await tester.pumpWidget(MaterialApp(home: VoiceScreen(speaker: speaker)));
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('Aoede, picked'), findsOneWidget);
-      expect(find.text('Rasalgethi'), findsNothing); // Not recorded yet.
+      expect(find.bySemanticsLabel('Ruby, picked'), findsOneWidget);
+      expect(find.text('Zack'), findsNothing); // Not recorded yet.
       expect(find.text('Phone voices'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Pick Ava'));
       await tester.pumpAndSettle();
       expect(AppSettings.voiceId.value, 'ava');
-      await tester.tap(find.bySemanticsLabel('Pick Aoede'));
+      await tester.tap(find.bySemanticsLabel('Pick Ruby'));
       await tester.pumpAndSettle();
       expect(AppSettings.voiceId.value, 'recorded:aoede');
       expect(speaker.spoken, [VoiceScreen.sample, VoiceScreen.sample]);

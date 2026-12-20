@@ -75,6 +75,7 @@ class GameTheme {
     required this.blurb,
     required this.colors,
     this.ownObstacles = false,
+    this.ownScenery = false,
   });
 
   final String id;
@@ -97,12 +98,18 @@ class GameTheme {
   /// snowman...): assets/characters/Obstacles/themes/`<id>_sheet.png`.
   final bool ownObstacles;
 
+  /// True when it has its own pictures for the trees, bushes, rocks,
+  /// snowman or cabin beside the run: assets/scenery/`<id>_sheet.png`.
+  /// Anything without a picture there is drawn in code.
+  final bool ownScenery;
+
   bool get free => price == 0;
 }
 
 /// The classic sunny day.
 const classicTheme = GameTheme(
   id: 'classic',
+  ownScenery: true,
   name: 'Sunny Slopes',
   price: 0,
   art: BackgroundArt.classic,
@@ -132,6 +139,7 @@ const classicTheme = GameTheme(
 const northernLightsTheme = GameTheme(
   id: 'northern_lights',
   ownObstacles: true,
+  ownScenery: true,
   name: 'Northern Lights',
   price: 1000,
   art: BackgroundArt(
@@ -167,6 +175,7 @@ const northernLightsTheme = GameTheme(
 const candylandTheme = GameTheme(
   id: 'candyland',
   ownObstacles: true,
+  ownScenery: true,
   name: 'Candy Cane Christmas',
   price: 2000,
   art: BackgroundArt(
@@ -201,6 +210,7 @@ const candylandTheme = GameTheme(
 const dinosaurTheme = GameTheme(
   id: 'dinosaur',
   ownObstacles: true,
+  ownScenery: true,
   name: 'Ice Age Dinos',
   price: 3000,
   art: BackgroundArt(

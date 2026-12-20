@@ -6,6 +6,7 @@ import '../game/word_manager.dart';
 import '../logic/app_settings.dart';
 import '../logic/word_choice.dart';
 import '../logic/word_lists.dart';
+import '../models/spelling_word.dart';
 import '../models/word_list.dart';
 import 'word_lists_screen.dart';
 import 'widgets/storybook.dart';
@@ -19,11 +20,10 @@ import 'widgets/storybook.dart';
 
 /// The sky background, back button and big title, like the other screens.
 class _SkyPage extends StatelessWidget {
-  const _SkyPage({required this.title, required this.child, this.back = true});
+  const _SkyPage({required this.title, required this.child});
 
   final String title;
   final Widget child;
-  final bool back;
 
   @override
   Widget build(BuildContext context) {
@@ -43,22 +43,17 @@ class _SkyPage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: back
-                      ? IconButton(
-                          iconSize: 28,
-                          style: IconButton.styleFrom(
-                            backgroundColor: Palette.snowHighlight,
-                            foregroundColor: Palette.ink,
-                            side: const BorderSide(
-                              color: Palette.ink,
-                              width: 3,
-                            ),
-                          ),
-                          icon: const Icon(Icons.arrow_back_rounded),
-                          tooltip: 'Back',
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        )
-                      : const SizedBox(height: 48),
+                  child: IconButton(
+                    iconSize: 28,
+                    style: IconButton.styleFrom(
+                      backgroundColor: Palette.snowHighlight,
+                      foregroundColor: Palette.ink,
+                      side: const BorderSide(color: Palette.ink, width: 3),
+                    ),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
                 ),
               ),
               FittedBox(
@@ -95,11 +90,15 @@ class _WordPickerScreenState extends State<WordPickerScreen> {
       widget.statsStore ?? DeviceWordStatsStore();
   Map<String, WordStats> _stats = {};
 
-  /// The grade whose words are shown: the one being played, else the
-  /// player's grade, else 2nd.
-  late int _grade =
-      WordChoice.gradeOf(WordLists.activeId.value) ??
-      (AppSettings.grade.value == 0 ? 2 : AppSettings.grade.value);
+  /// The tab shown: a grade (1–4), or [_mine] for the player's own lists.
+  /// It starts on what's being played, else the player's grade, else 2nd.
+  late int _grade = WordLists.active != null
+      ? _mine
+      : WordChoice.gradeOf(WordLists.activeId.value) ??
+            (AppSettings.grade.value == 0 ? 2 : AppSettings.grade.value);
+
+  /// The "Mine" tab.
+  static const _mine = 0;
 
   @override
   void initState() {
@@ -141,7 +140,9 @@ class _WordPickerScreenState extends State<WordPickerScreen> {
         listenable: Listenable.merge([WordLists.lists, WordLists.activeId]),
         builder: (context, _) {
           final active = WordLists.activeId.value;
-          final mix = WordChoice.wordsForGrade(_grade);
+          final mix = _grade == _mine
+              ? const <SpellingWord>[]
+              : WordChoice.wordsForGrade(_grade);
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             children: [
@@ -150,33 +151,57 @@ class _WordPickerScreenState extends State<WordPickerScreen> {
                 onPick: (g) => setState(() => _grade = g),
               ),
               const SizedBox(height: 14),
-              _ChoiceCard(
-                icon: Icons.casino_rounded,
-                title: 'Mix it up',
-                about: 'All the ${WordChoice.ordinal(_grade)} grade words',
-                words: mix.length,
-                mastered: _mastered(mix.map((w) => w.word)),
-                chosen: active == WordChoice.grade(_grade),
-                onTap: () => _play(WordChoice.grade(_grade)),
-              ),
-              const SizedBox(height: 10),
-              for (final c in WordChoice.categoriesFor(_grade)) ...[
-                _categoryCard(c, active),
+              if (_grade == _mine)
+                ..._mineTab(active)
+              else ...[
+                _ChoiceCard(
+                  icon: Icons.casino_rounded,
+                  title: 'Mix it up',
+                  about: 'All the ${WordChoice.ordinal(_grade)} grade words',
+                  words: mix.length,
+                  mastered: _mastered(mix.map((w) => w.word)),
+                  chosen: active == WordChoice.grade(_grade),
+                  onTap: () => _play(WordChoice.grade(_grade)),
+                ),
                 const SizedBox(height: 10),
+                for (final c in WordChoice.categoriesFor(_grade)) ...[
+                  _categoryCard(c, active),
+                  const SizedBox(height: 10),
+                ],
               ],
-              const SizedBox(height: 10),
-              const _Heading('Spelling lists'),
-              const SizedBox(height: 8),
-              for (final list in WordLists.lists.value) ...[
-                _listCard(list, active),
-                const SizedBox(height: 10),
-              ],
-              _GrownUpsButton(onTap: _openGrownUps),
             ],
           );
         },
       ),
     );
+  }
+
+  /// The player's own lists (from school), to play; making or changing
+  /// one is for grown-ups, behind the parent gate.
+  List<Widget> _mineTab(String active) {
+    final lists = WordLists.lists.value;
+    return [
+      if (lists.isEmpty)
+        const Padding(
+          padding: EdgeInsets.fromLTRB(8, 8, 8, 18),
+          child: Text(
+            'No lists yet. A grown-up can type in this week\'s spelling '
+            'words from school.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Palette.ink,
+            ),
+          ),
+        ),
+      for (final list in lists) ...[
+        _listCard(list, active),
+        const SizedBox(height: 10),
+      ],
+      const SizedBox(height: 6),
+      _GrownUpsButton(onTap: _openGrownUps),
+    ];
   }
 
   Widget _categoryCard(WordCategory c, String active) {
@@ -205,7 +230,8 @@ class _WordPickerScreenState extends State<WordPickerScreen> {
   }
 }
 
-/// 1st, 2nd, 3rd and 4th grade, as four big tabs.
+/// 1st, 2nd, 3rd and 4th grade, and the player's own lists ("Mine"), as
+/// five big tabs.
 class _GradeTabs extends StatelessWidget {
   const _GradeTabs({required this.grade, required this.onPick});
 
@@ -216,13 +242,15 @@ class _GradeTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        for (var g = 1; g <= 4; g++) ...[
-          if (g > 1) const SizedBox(width: 8),
+        for (final g in const [1, 2, 3, 4, _WordPickerScreenState._mine]) ...[
+          if (g != 1) const SizedBox(width: 6),
           Expanded(
             child: Semantics(
               button: true,
               selected: g == grade,
-              label: '${WordChoice.ordinal(g)} grade',
+              label: g == _WordPickerScreenState._mine
+                  ? 'My own lists'
+                  : '${WordChoice.ordinal(g)} grade',
               excludeSemantics: true,
               child: GestureDetector(
                 onTap: () => onPick(g),
@@ -237,13 +265,21 @@ class _GradeTabs extends StatelessWidget {
                       width: g == grade ? 4 : 3,
                     ),
                   ),
-                  child: Text(
-                    WordChoice.ordinal(g),
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      color: Palette.ink,
-                    ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: g == _WordPickerScreenState._mine
+                        ? const Row(
+                            children: [
+                              Icon(
+                                Icons.edit_rounded,
+                                size: 18,
+                                color: Palette.ink,
+                              ),
+                              SizedBox(width: 2),
+                              Text('Mine', style: _tabStyle),
+                            ],
+                          )
+                        : Text(WordChoice.ordinal(g), style: _tabStyle),
                   ),
                 ),
               ),
@@ -254,6 +290,12 @@ class _GradeTabs extends StatelessWidget {
     );
   }
 }
+
+const _tabStyle = TextStyle(
+  fontSize: 22,
+  fontWeight: FontWeight.w900,
+  color: Palette.ink,
+);
 
 /// One thing to play: its name, what it practises, and how many of its
 /// words are mastered. Yellow with a check when it's being played; faded
@@ -360,24 +402,6 @@ class _ChoiceCard extends StatelessWidget {
   }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w900,
-        color: Palette.ink,
-      ),
-    );
-  }
-}
-
 /// Into the grown-ups' screen, to type in a spelling list from school.
 class _GrownUpsButton extends StatelessWidget {
   const _GrownUpsButton({required this.onTap});
@@ -396,72 +420,8 @@ class _GrownUpsButton extends StatelessWidget {
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
       ),
       icon: const Icon(Icons.lock_rounded),
-      label: const Text('Grown-ups: add a spelling list'),
+      label: const Text('Grown-ups: add or change lists'),
       onPressed: onTap,
-    );
-  }
-}
-
-/// "What grade are you in?", asked once, on the first launch. Picking a
-/// grade starts the game with that grade's words, then goes on to [next].
-class GradeScreen extends StatelessWidget {
-  const GradeScreen({super.key, required this.next});
-
-  /// The screen to show once a grade is picked (the start screen).
-  final Widget next;
-
-  Future<void> _pick(BuildContext context, int grade) async {
-    await AppSettings.setGrade(grade);
-    await WordLists.setActive(WordChoice.grade(grade));
-    if (!context.mounted) return;
-    await Navigator.of(context)
-        .pushReplacement(MaterialPageRoute<void>(builder: (_) => next));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return _SkyPage(
-      title: 'HI THERE!',
-      back: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 28),
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            const Text(
-              'What grade are you in?',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w900,
-                color: Palette.ink,
-              ),
-            ),
-            const SizedBox(height: 28),
-            for (var g = 1; g <= 4; g++) ...[
-              ChunkyButton(
-                label: '${WordChoice.ordinal(g)} grade',
-                width: 260,
-                height: 66,
-                fontSize: 30,
-                color: const [
-                  Palette.pine,
-                  Palette.skyDeep,
-                  Palette.sunsetPurple,
-                  Palette.orange,
-                ][g - 1],
-                onPressed: () => _pick(context, g),
-              ),
-              const SizedBox(height: 16),
-            ],
-            const Text(
-              'You can pick other words any time.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: Palette.ink),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

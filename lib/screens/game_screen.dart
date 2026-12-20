@@ -14,6 +14,11 @@ import '../game/obstacle_sheet.dart';
 import '../game/skier_sheet.dart';
 import '../logic/app_settings.dart';
 import '../logic/badges.dart';
+import '../logic/trick_log.dart';
+import '../logic/play_log.dart';
+import '../logic/themes.dart';
+import '../game/components/scenery.dart' show SceneryArt;
+import '../logic/word_choice.dart';
 import '../logic/high_scores.dart';
 import '../logic/reaction.dart';
 import '../logic/run_rating.dart';
@@ -55,6 +60,9 @@ class GameScreen extends StatefulWidget {
     this.starBank,
     this.badgeStore,
     this.highScoreStore,
+    this.trickLog,
+    this.playLog,
+    this.themeStore,
   });
 
   final WordFlow? wordFlow;
@@ -63,6 +71,9 @@ class GameScreen extends StatefulWidget {
   final StarBank? starBank;
   final BadgeStore? badgeStore;
   final HighScoreStore? highScoreStore;
+  final TrickLog? trickLog;
+  final PlayLog? playLog;
+  final ThemeStore? themeStore;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -98,6 +109,12 @@ class _GameScreenState extends State<GameScreen> {
 
   late final BadgeStore _badgeStore = widget.badgeStore ?? DeviceBadgeStore();
 
+  late final TrickLog _trickLog = widget.trickLog ?? DeviceTrickLog();
+
+  late final PlayLog _playLog = widget.playLog ?? DevicePlayLog();
+
+  late final ThemeStore _themeStore = widget.themeStore ?? DeviceThemeStore();
+
   late final HighScoreStore _highScores =
       widget.highScoreStore ?? DeviceHighScoreStore();
 
@@ -116,9 +133,34 @@ class _GameScreenState extends State<GameScreen> {
     final starsNow = await _starBank.add(stars);
     final snowflakes = await _bank.add(_stats.snowflakesEarned);
     final unlocked = unlockedBetween(starsBefore, starsNow);
+    final tricks = await TrickBook.add(
+      _trickLog,
+      AppSettings.character.id,
+      _stats.tricksLanded,
+    );
+    final history = await _playLog.load();
+    history.addRun(
+      categoryId: WordChoice.categoryOf(WordLists.activeId.value)?.id,
+      homework: WordLists.active != null,
+      characterId: AppSettings.character.id,
+      finished: _stats.finishedCourse,
+      now: DateTime.now(),
+    );
+    await _playLog.save(history);
+    final owned = await _themeStore.owned();
+    final allThemesOwned = allThemes
+        .where((t) => t.price > 0)
+        .every((t) => owned.contains(t.id));
     final badges = await BadgeBook.award(
       _badgeStore,
-      (runs) => _badgeFacts(runs, stars: starsNow, snowflakes: snowflakes),
+      (runs) => _badgeFacts(
+        runs,
+        stars: starsNow,
+        snowflakes: snowflakes,
+        tricks: tricks,
+        history: history,
+        allThemesOwned: allThemesOwned,
+      ),
     );
     final run = HighScore(
       score: _stats.totalScore,
@@ -157,6 +199,9 @@ class _GameScreenState extends State<GameScreen> {
     int runsPlayed, {
     required int stars,
     required int snowflakes,
+    required Map<String, Set<String>> tricks,
+    required PlayHistory history,
+    required bool allThemesOwned,
   }) {
     final manager = _flow.manager;
     final wordStats = manager.allStats;
@@ -183,6 +228,27 @@ class _GameScreenState extends State<GameScreen> {
       runsPlayed: runsPlayed,
       charactersUnlocked: characters.every((c) => c.starsNeeded <= stars),
       snowflakesTotal: snowflakes,
+      masteredWords: {
+        for (final s in wordStats.values)
+          if (s.mastered) s.word,
+      },
+      signatureCharacters: TrickBook.withOwnTrick(tricks),
+      superstarCharacters: TrickBook.withOwnTrick(tricks, superTricks: true),
+      trickCollectorCharacters: TrickBook.withEveryTrick(tricks),
+      superTricks: _stats.superTricks,
+      longestWordRight: manager.answers
+          .where((a) => a.correct)
+          .fold(0, (most, a) => a.word.length > most ? a.word.length : most),
+      masteredAfterMisses: wordStats.values.any(
+        (s) => s.mastered && s.timesWrong >= 3,
+      ),
+      categoriesPlayed: history.categories.length,
+      homeworkRuns: history.homeworkRuns,
+      bestDayStreak: history.bestDayStreak,
+      charactersFinishedWith: history.finishedWith.length,
+      allThemesOwned: allThemesOwned,
+      characterId: AppSettings.character.id,
+      wipeouts: _stats.startingLives - _stats.lives,
     );
   }
 
@@ -195,6 +261,10 @@ class _GameScreenState extends State<GameScreen> {
     unawaited(SkierSheet.load()); // The skier's pictures.
     unawaited(ObstacleSheet.load()); // The obstacles' pictures.
     unawaited(LandingSheet.load()); // The landings' pictures.
+    final theme = ActiveTheme.current.value;
+    if (theme.ownScenery) {
+      unawaited(SceneryArt.forTheme(theme.id)); // The roadside pictures.
+    }
     unawaited(_flow.manager.load());
   }
 

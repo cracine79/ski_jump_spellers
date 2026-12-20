@@ -1,3 +1,11 @@
+import 'package:ski_jump_spellers/logic/trick_log.dart';
+import 'package:ski_jump_spellers/logic/play_log.dart';
+import 'package:ski_jump_spellers/game/skier_moves.dart';
+import 'package:ski_jump_spellers/data/word_categories.dart';
+import 'package:ski_jump_spellers/data/characters.dart';
+
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_jump_spellers/data/sample_words.dart';
@@ -13,7 +21,259 @@ import 'package:ski_jump_spellers/screens/widgets/results_panel.dart';
 
 GameBadge _badge(String id) => allBadges.firstWhere((b) => b.id == id);
 
+Set<String> _wordsOf(int grade) => {
+  for (final w in sampleWords)
+    if (categoryFor(w.game.pattern)?.grade == grade) w.word,
+};
+
 void main() {
+  group('the play history', () {
+    test('counts days in a row, and a missed day starts over', () {
+      final h = PlayHistory();
+      void play(DateTime day, {String? category, bool homework = false}) =>
+          h.addRun(
+            categoryId: category,
+            homework: homework,
+            characterId: 'skier',
+            finished: true,
+            now: day,
+          );
+      play(DateTime(2026, 12, 30, 9), category: 'magic_e');
+      play(DateTime(2026, 12, 30, 18), category: 'magic_e'); // Same day.
+      play(DateTime(2026, 12, 31), homework: true);
+      play(DateTime(2027, 1, 1)); // Across the new year.
+      expect(h.dayStreak, 3);
+      play(DateTime(2027, 1, 3)); // Missed a day.
+      expect(h.dayStreak, 1);
+      expect(h.bestDayStreak, 3);
+      expect(h.categories, {'magic_e'});
+      expect(h.homeworkRuns, 1);
+    });
+
+    test('only finished runs count for Team Player, and it is saved', () async {
+      final log = MemoryPlayLog();
+      final h = await log.load();
+      for (final (id, done) in [('skier', true), ('ruby', false)]) {
+        h.addRun(
+          categoryId: null,
+          homework: false,
+          characterId: id,
+          finished: done,
+          now: DateTime(2026, 12, 20),
+        );
+      }
+      await log.save(h);
+      expect((await log.load()).finishedWith, {'skier'});
+    });
+  });
+
+  group('the other new badges', () {
+    test('levels go by the facts', () {
+      expect(
+        _badge('trail_explorer').levelFor(BadgeFacts(categoriesPlayed: 11)),
+        2,
+      );
+      expect(
+        _badge('big_word_boss').levelFor(BadgeFacts(longestWordRight: 9)),
+        0,
+      );
+      expect(
+        _badge('big_word_boss').levelFor(BadgeFacts(longestWordRight: 10)),
+        1,
+      );
+      expect(
+        _badge('never_give_up').levelFor(BadgeFacts(masteredAfterMisses: true)),
+        1,
+      );
+      expect(_badge('homework_hero').levelFor(BadgeFacts(homeworkRuns: 30)), 3);
+      expect(
+        _badge('snow_day_streak').levelFor(BadgeFacts(bestDayStreak: 7)),
+        2,
+      );
+      expect(
+        _badge('world_traveler').levelFor(BadgeFacts(allThemesOwned: true)),
+        1,
+      );
+      expect(
+        _badge('team_player').levelFor(BadgeFacts(charactersFinishedWith: 4)),
+        2,
+      );
+      expect(
+        _badge('yeti_sighting').levelFor(BadgeFacts(characterId: 'yeti')),
+        1,
+      );
+      expect(
+        _badge('yeti_sighting').levelFor(BadgeFacts(characterId: 'penny')),
+        0,
+      );
+    });
+
+    test('Oopsie Daisy needs two wipeouts and the finish line', () {
+      final oops = _badge('oopsie_daisy');
+      expect(oops.levelFor(BadgeFacts(finished: true, wipeouts: 2)), 1);
+      expect(oops.levelFor(BadgeFacts(finished: false, wipeouts: 3)), 0);
+      expect(oops.levelFor(BadgeFacts(finished: true, wipeouts: 1)), 0);
+    });
+
+    test('secret badges stay hidden until earned', () {
+      final yeti = _badge('yeti_sighting');
+      expect(yeti.secret, isTrue);
+      expect(yeti.shownName(0), '???');
+      expect(yeti.shownIcon(0), Icons.question_mark_rounded);
+      expect(yeti.shownHint(1, 0), isNot(contains('Yeti')));
+      expect(yeti.shownName(1), 'Yeti Sighting');
+      expect(_badge('big_word_boss').shownName(0), 'Big Word Boss');
+    });
+  });
+
+  group('the Mountains', () {
+    test('a patch for every category and a champ for every grade', () {
+      for (final c in wordCategories) {
+        final patch = _badge('category_${c.id}');
+        expect(patch.name, c.name);
+        expect(patch.hint(1), startsWith('Master all '));
+      }
+      expect(_badge('mountain_1').name, 'Bunny Hill Champ');
+      expect(_badge('mountain_4').name, 'Double Black Champ');
+      expect(_badge('top_of_the_world').group, BadgeGroup.doubleBlack);
+    });
+
+    test('a patch needs every word in its category mastered', () {
+      final magicE = wordCategories.firstWhere((c) => c.id == 'magic_e');
+      final words = {
+        for (final w in sampleWords)
+          if (magicE.patterns.contains(w.game.pattern)) w.word,
+      };
+      final patch = _badge('category_magic_e');
+      final allButOne = words.skip(1).toSet();
+      expect(patch.levelFor(BadgeFacts(masteredWords: allButOne)), 0);
+      expect(patch.levelFor(BadgeFacts(masteredWords: words)), 1);
+      // One category isn't the whole mountain.
+      expect(
+        _badge('mountain_1').levelFor(BadgeFacts(masteredWords: words)),
+        0,
+      );
+    });
+
+    test('a champ for a whole grade, and Top of the World for all four', () {
+      final second = _wordsOf(2);
+      expect(
+        _badge('mountain_2').levelFor(BadgeFacts(masteredWords: second)),
+        1,
+      );
+      expect(
+        _badge('top_of_the_world').levelFor(BadgeFacts(masteredWords: second)),
+        0,
+      );
+      final every = {for (var g = 1; g <= 4; g++) ..._wordsOf(g)};
+      final f = BadgeFacts(masteredWords: every);
+      for (var g = 1; g <= 4; g++) {
+        expect(_badge('mountain_$g').levelFor(f), 1);
+      }
+      expect(_badge('top_of_the_world').levelFor(f), 1);
+    });
+  });
+
+  group('the trick badges', () {
+    SkiCharacter who(String id) => characters.firstWhere((c) => c.id == id);
+    String own(SkiCharacter c, {bool superTrick = false}) => TrickBook.keyOf(
+      c.tricks.firstWhere((t) => t.isSuper == superTrick).trick,
+    );
+
+    test('a run counts its tricks, every 360 as one, and its super tricks', () {
+      final stats = RunStats(courseLength: 5)
+        ..recordTrick(Trick.forStreak(1, Random(1)))
+        ..recordTrick(const Trick('360 TAIL GRAB!', []))
+        ..recordTrick(const Trick('360!', []))
+        ..recordTrick(who('yeti').tricks.last.trick); // Double backflip.
+      expect(stats.tricksLanded, contains('360'));
+      expect(stats.tricksLanded, contains('DOUBLE BACKFLIP'));
+      expect(stats.tricksLanded.where((t) => t.startsWith('360')), ['360']);
+      expect(stats.superTricks, 1);
+    });
+
+    test('tricks are remembered for each character, run after run', () async {
+      final log = MemoryTrickLog();
+      await TrickBook.add(log, 'penny', {'FLAP FLAP'});
+      final tricks = await TrickBook.add(log, 'penny', {'TAIL GRAB'});
+      expect(tricks['penny'], {'FLAP FLAP', 'TAIL GRAB'});
+    });
+
+    test(
+      'Signature Move and Superstar: bronze, silver, gold by characters',
+      () {
+        final ids = ['skier', 'ruby', 'penny', 'benny', 'moose', 'yeti'];
+        Map<String, Set<String>> landed(int n, {bool superTrick = false}) => {
+          for (final id in ids.take(n))
+            id: {own(who(id), superTrick: superTrick)},
+        };
+        expect(TrickBook.withOwnTrick(landed(1)), 1);
+        expect(TrickBook.withOwnTrick(landed(1), superTricks: true), 0);
+        expect(
+          TrickBook.withOwnTrick(
+            landed(3, superTrick: true),
+            superTricks: true,
+          ),
+          3,
+        );
+
+        final signature = _badge('signature_move');
+        expect(signature.levelFor(const BadgeFacts(signatureCharacters: 1)), 1);
+        expect(signature.levelFor(const BadgeFacts(signatureCharacters: 3)), 2);
+        expect(signature.levelFor(const BadgeFacts(signatureCharacters: 6)), 3);
+        expect(
+          _badge('superstar')
+              .levelFor(const BadgeFacts(superstarCharacters: 6)),
+          3,
+        );
+      },
+    );
+
+    test('Trick Collector: every trick one character can do', () {
+      final zack = who('skier');
+      final all = TrickBook.allFor(zack).toSet();
+      expect(all, containsAll(['TAIL GRAB', '360', '720', 'SKY SPRINT']));
+      expect(TrickBook.withEveryTrick({'skier': all}), 1);
+      expect(
+        TrickBook.withEveryTrick({
+          'skier': all.difference({'SUPER ZACK'}),
+        }),
+        0,
+      );
+      // The Yeti's double backflip counts as one of his tricks.
+      expect(TrickBook.allFor(who('yeti')), contains('DOUBLE BACKFLIP'));
+      expect(
+        _badge('trick_collector')
+            .levelFor(const BadgeFacts(trickCollectorCharacters: 3)),
+        2,
+      );
+    });
+
+    test('Triple Super and Long Haul', () {
+      expect(
+        _badge('triple_super').levelFor(const BadgeFacts(superTricks: 2)),
+        0,
+      );
+      expect(
+        _badge('triple_super').levelFor(const BadgeFacts(superTricks: 3)),
+        1,
+      );
+      final haul = _badge('long_haul');
+      expect(
+        haul.levelFor(const BadgeFacts(courseLength: 20)),
+        0,
+      ); // Didn't finish.
+      expect(
+        haul.levelFor(const BadgeFacts(finished: true, courseLength: 10)),
+        1,
+      );
+      expect(
+        haul.levelFor(const BadgeFacts(finished: true, courseLength: 20)),
+        3,
+      );
+    });
+  });
+
   test('every badge has its own id, and goals that go up', () {
     expect(allBadges.map((b) => b.id).toSet(), hasLength(allBadges.length));
     for (final b in allBadges) {
@@ -36,8 +296,14 @@ void main() {
     expect(bigAir.nameAt(2), 'Big Air (Silver)');
 
     final speedy = _badge('speedy');
-    expect(speedy.levelFor(const BadgeFacts(topSpeed: 44.9)), 1);
-    expect(speedy.levelFor(const BadgeFacts(topSpeed: 61)), 3);
+    expect(speedy.levelFor(const BadgeFacts(topSpeed: 39.9)), 0);
+    expect(speedy.levelFor(const BadgeFacts(topSpeed: 49.9)), 1);
+    expect(speedy.levelFor(const BadgeFacts(topSpeed: 61)), 2);
+    expect(speedy.levelFor(const BadgeFacts(topSpeed: 65)), 3);
+    // At silver, a tip that longer runs go faster (and none once maxed).
+    expect(speedy.tipAt(1), isNull);
+    expect(speedy.tipAt(2), 'Longer runs go faster!');
+    expect(speedy.tipAt(3), isNull);
   });
 
   test('a clean run and a perfect run need the finish line', () {
@@ -190,6 +456,8 @@ void main() {
     expect(levelOf('clean_run'), 0);
 
     // Tap a badge to see all its levels.
+    await tester.ensureVisible(find.text('Big Air'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Big Air'));
     await tester.pumpAndSettle();
     expect(find.text('Bronze: Jump 50 ft'), findsOneWidget);

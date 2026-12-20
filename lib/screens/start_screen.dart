@@ -17,11 +17,10 @@ import 'widgets/start_widgets.dart';
 import 'widgets/glossy_button.dart';
 
 /// The first screen: the snowy mountain picture with light falling snow,
-/// the logo at the top, the skier on the hill in the middle, the Play,
-/// Characters, Settings, My Words (with a spelling list) and Trophies
-/// Trophies and Shop buttons at the bottom, and the credits under them.
-/// The Shop button shows the snowflakes there are to spend. Sound on/off
-/// is a small button in the top corner.
+/// the logo at the top, the skier on the hill in the middle, the Play
+/// button, the Characters, Words, Trophies and Shop buttons, and the credits. Sound on/off and
+/// Settings are small buttons in the top corners.
+/// The Shop button shows the snowflakes there are to spend.
 ///
 /// The background picture is the theme's (see [ActiveTheme]).
 ///
@@ -145,7 +144,7 @@ class StartScreen extends StatelessWidget {
                   top: layout.rowCenterY - small / 2,
                   child: Center(
                     child: SizedBox(
-                      width: (w * 0.84).clamp(0.0, small * 7),
+                      width: (w * 0.84).clamp(0.0, small * 6.5),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         // Labels in a line, whatever each button's size.
@@ -168,15 +167,6 @@ class StartScreen extends StatelessWidget {
                             labelSize: labelSize,
                             onPressed: () =>
                                 _open(context, const WordPickerScreen()),
-                          ),
-                          _smallButton(
-                            icon: Icons.settings_rounded,
-                            label: 'Settings',
-                            colors: LogoColors.blue,
-                            size: small,
-                            labelSize: labelSize,
-                            onPressed: () =>
-                                _open(context, const SettingsScreen()),
                           ),
                           _smallButton(
                             icon: Icons.emoji_events_rounded,
@@ -232,6 +222,7 @@ class StartScreen extends StatelessWidget {
                 ),
 
                 Positioned.fill(child: Snowfall(animate: animate)),
+                // Trees from a run just left, tumbling off the bottom.
 
                 // Sound on/off, small in the top corner. Redrawn when sound
                 // effects or music are turned on or off.
@@ -255,6 +246,19 @@ class StartScreen extends StatelessWidget {
                         onPressed: () => AppSettings.setAllSound(!on),
                       );
                     },
+                  ),
+                ),
+
+                // Settings, small in the other top corner.
+                Positioned(
+                  top: padding.top + 8,
+                  right: 12,
+                  child: GlossyRoundButton(
+                    icon: Icons.settings_rounded,
+                    label: 'Settings',
+                    colors: LogoColors.blue,
+                    size: (small * 0.72).clamp(40.0, 56.0),
+                    onPressed: () => _open(context, const SettingsScreen()),
                   ),
                 ),
 

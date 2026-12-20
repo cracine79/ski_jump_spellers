@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../data/sample_words.dart';
 import '../game/theme.dart';
 import '../game/word_manager.dart';
 import '../logic/puzzle_maker.dart';
@@ -323,8 +322,6 @@ class _WordListsScreenState extends State<WordListsScreen> {
                 _listCard(list),
                 const SizedBox(height: 12),
               ],
-              _builtInCard(),
-              const SizedBox(height: 12),
             ],
           );
         },
@@ -376,52 +373,6 @@ class _WordListsScreenState extends State<WordListsScreen> {
                 color: Palette.skyDeep,
                 iconSize: 28,
                 onPressed: () => _edit(list),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _builtInCard() {
-    final active = WordLists.activeId.value.isEmpty;
-    return Semantics(
-      selected: active,
-      child: GestureDetector(
-        onTap: () => WordLists.setActive(''),
-        child: _Card(
-          selected: active,
-          child: Row(
-            children: [
-              Icon(
-                active
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                color: active ? Palette.pineDark : Palette.inkSoft,
-                size: 30,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Built-in words', style: _titleStyle),
-                    Text(
-                      '${sampleWords.length} words that come with the game',
-                      style: _softStyle,
-                    ),
-                    if (active)
-                      const Text(
-                        'Playing these words',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: Palette.pineDark,
-                        ),
-                      ),
-                  ],
-                ),
               ),
             ],
           ),

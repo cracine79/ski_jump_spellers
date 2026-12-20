@@ -70,8 +70,13 @@ STYLE = 1
 PROMPTS = {
     "hype": "Read the following line aloud. Say it excitedly and with lots of "
     "enthusiasm, like a cheerful sports announcer cheering on a kid.",
-    "word": "Read the following word aloud. Say it clearly, a little slowly, and "
-    "with strong emphasis, like a teacher giving a spelling word.",
+    # Not "slowly": read slowly, the voice broke words into syllables
+    # ("re-in-deer") or spelled them out ("L A M P"), which gives the
+    # answer away. (Changed without bumping STYLE: the word clips were
+    # checked and fixed with tools/check_voice.py instead.)
+    "word": "Say the following word once, at a natural speed, as one smooth "
+    "word. Say it clearly and with strong emphasis, like a teacher giving a "
+    "spelling word.",
     "line": "Read the following sentence aloud in a warm, friendly, clear voice, "
     "at a calm pace for a 7-year-old. Give the word \"{word}\" a little extra "
     "stress.",
@@ -272,12 +277,19 @@ TRIM = (
 )
 
 
+# A pause at least this long (seconds) ends the first thing said. Shorter
+# pauses are left alone: read slowly, a word can pause between its
+# syllables ("un... happy"), and cutting there kept only "un".
+PAUSE = 0.6
+
+
 def first_utterance(path: Path) -> None:
-    """Keeps only the first thing said in [path]: cuts at the first pause.
-    Asked for one word, the voice sometimes says it twice ("Jump! ...
-    jump."), and the word must be said exactly once."""
+    """Keeps only the first thing said in [path]: cuts at the first long
+    pause. Asked for one word, the voice sometimes says it twice ("Jump!
+    ... jump."), and the word must be said exactly once. (tools/
+    check_voice.py then listens to make sure the whole word is there.)"""
     out = subprocess.run(
-        ["ffmpeg", "-i", str(path), "-af", "silencedetect=noise=-35dB:d=0.25", "-f", "null", "-"],
+        ["ffmpeg", "-i", str(path), "-af", f"silencedetect=noise=-35dB:d={PAUSE}", "-f", "null", "-"],
         capture_output=True, text=True,
     ).stderr
     starts = [float(s) for s in re.findall(r"silence_start: ([0-9.]+)", out)]

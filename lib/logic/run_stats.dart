@@ -1,3 +1,6 @@
+import '../game/skier_moves.dart';
+import 'trick_log.dart';
+
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -118,6 +121,18 @@ class RunStats extends ChangeNotifier {
 
   /// Bumped into an obstacle.
   void recordHit() => _obstaclesHit++;
+
+  /// The tricks done this run (see [TrickBook.keyOf]), and how many of
+  /// them were super tricks.
+  Set<String> get tricksLanded => Set.unmodifiable(_tricksLanded);
+  final Set<String> _tricksLanded = {};
+  int get superTricks => _superTricks;
+  int _superTricks = 0;
+
+  void recordTrick(Trick trick) {
+    _tricksLanded.add(TrickBook.keyOf(trick));
+    if (trick.isSuper) _superTricks++;
+  }
 
   /// Snowflakes that reached the skier on the slope this run, picked up
   /// or missed (the most that could have been picked up). For the stars.

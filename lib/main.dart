@@ -7,7 +7,7 @@ import 'dart:async';
 import 'logic/app_settings.dart';
 import 'logic/word_lists.dart';
 import 'screens/start_screen.dart';
-import 'screens/word_picker_screen.dart';
+import 'screens/grade_screen.dart';
 import 'services/music.dart';
 import 'logic/themes.dart';
 

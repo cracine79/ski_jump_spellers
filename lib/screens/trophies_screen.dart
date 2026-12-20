@@ -379,7 +379,8 @@ class _Shelf extends StatelessWidget {
   }
 }
 
-/// A badge with its name and, until it's maxed out, what to do next.
+/// A badge with its name and what to do next, or once it's maxed out,
+/// what was done to finish it (ticked, in green).
 class _BadgeTile extends StatelessWidget {
   const _BadgeTile({required this.badge, required this.level});
 
@@ -388,7 +389,9 @@ class _BadgeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final next = badge.nextHint(level);
+    final next = badge.hiddenAt(level)
+        ? badge.shownHint(0, level)
+        : badge.nextHint(level);
     return InkResponse(
       onTap: () {
         MenuSounds.tap();
@@ -402,7 +405,7 @@ class _BadgeTile extends StatelessWidget {
             BadgeMedal(badge: badge, level: level, size: 78),
             const SizedBox(height: 4),
             Text(
-              badge.name,
+              badge.shownName(level),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 16,
@@ -412,7 +415,13 @@ class _BadgeTile extends StatelessWidget {
               ),
             ),
             Text(
-              next == null ? 'All done!' : (level == 0 ? next : 'Next: $next'),
+              next == null
+                  ? '✓ ${badge.hint(badge.goals.last)}'
+                  : (level == 0 ? next : 'Next: $next') +
+                        switch (badge.tipAt(level)) {
+                          final tip? => ' $tip',
+                          null => '',
+                        },
               textAlign: TextAlign.center,
               maxLines: 3,
               style: TextStyle(
@@ -453,7 +462,7 @@ Future<void> showBadgeDetails(
             const SizedBox(height: 10),
             FittedBox(
               child: OutlinedTitle(
-                badge.name,
+                badge.shownName(level),
                 fill: level > 0 ? Palette.yellow : Palette.snowHighlight,
                 fontSize: 34,
               ),
@@ -487,8 +496,8 @@ Future<void> showBadgeDetails(
                       child: Text(
                         badge.tiered
                             ? '${GameBadge.tierName(i + 1)}: '
-                                  '${badge.hint(badge.goals[i])}'
-                            : badge.hint(badge.goals[i]),
+                                  '${badge.shownHint(badge.goals[i], level)}'
+                            : badge.shownHint(badge.goals[i], level),
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
@@ -497,6 +506,19 @@ Future<void> showBadgeDetails(
                       ),
                     ),
                   ],
+                ),
+              ),
+            if (badge.tipAt(level) case final tip?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  tip,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    color: Palette.pine,
+                  ),
                 ),
               ),
             const SizedBox(height: 14),

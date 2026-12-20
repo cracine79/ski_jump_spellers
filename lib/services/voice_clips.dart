@@ -20,10 +20,12 @@ class RecordedVoice {
   static const String prefix = 'recorded:';
 
   /// The recorded voices, the first being the one used until another
-  /// voice is picked.
+  /// voice is picked. Named after the skiers; the ids are the Google
+  /// voices they were recorded with (Aoede and Rasalgethi), which are
+  /// saved on devices and are the clips' folder names, so they stay.
   static const List<RecordedVoice> all = [
-    RecordedVoice('aoede', 'Aoede', 'Cheerful and clear'),
-    RecordedVoice('rasalgethi', 'Rasalgethi', 'Deep and friendly'),
+    RecordedVoice('aoede', 'Ruby', 'Cheerful and clear'),
+    RecordedVoice('rasalgethi', 'Zack', 'Deep and friendly'),
   ];
 
   /// The recorded voice for a saved [settingId], or null if it's a phone

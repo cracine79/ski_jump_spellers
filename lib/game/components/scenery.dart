@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 
+import '../obstacle_sheet.dart';
 import '../ski_game.dart';
 import '../theme.dart';
 import '../../logic/themes.dart';
@@ -15,6 +16,22 @@ import '../../logic/themes.dart';
 /// Nothing is ever placed on the run itself, so the lanes stay clear.
 class SceneryLayer extends Component with HasGameReference<SkiGame> {
   SceneryLayer() : super(priority: 0);
+
+  /// The theme's own pictures for the decorations, or null to draw them
+  /// in code (the classic theme, or while they load).
+  ObstacleSheet? art;
+
+  @override
+  void onLoad() {
+    // Loads in the background (usually already loaded from an earlier
+    // run): the game starts straight away, drawing in code until then.
+    final theme = ActiveTheme.current.value;
+    if (!theme.ownScenery) return;
+    art = SceneryArt.loadedTheme(theme.id);
+    if (art == null) {
+      SceneryArt.forTheme(theme.id).then((sheet) => art = sheet);
+    }
+  }
 
   final Random _random = Random();
   final Map<int, double> _nextZ = {};
@@ -68,6 +85,16 @@ class SceneryLayer extends Component with HasGameReference<SkiGame> {
     return side * max(side * x, inner + halfWidth);
   }
 
+  /// Half the width of [frame] at [factor]: the picture's width when this
+  /// world has one (some are bigger than the code-drawn version), else
+  /// [codeWidth].
+  double _halfWidth(String frame, double codeWidth, double factor) {
+    final sheet = art;
+    final f = sheet?.frames[frame];
+    final width = f == null ? codeWidth : f.source.width / sheet!.pixelsPerLane;
+    return width * factor / 2;
+  }
+
   void _spawnGroup(int side, double z) {
     final roll = _random.nextDouble();
 
@@ -88,9 +115,10 @@ class SceneryLayer extends Component with HasGameReference<SkiGame> {
     } else if (roll < 0.64) {
       // Rocks, sometimes with a bush.
       final factor = _rand(0.8, 1.3);
-      final x = _placeX(side, Rock.gridWidth * factor / 2);
+      final x = _placeX(side, _halfWidth('rock', Rock.gridWidth, factor));
       add(Rock(worldX: x, worldZ: z, factor: factor));
-      if (_random.nextBool()) {
+      // A picture rock gets no little copy beside it: too small to read.
+      if (art?.frames['rock'] == null && _random.nextBool()) {
         add(
           Rock(
             worldX: _keepOffRun(side, x + _rand(-30, 30), Rock.gridWidth * 0.4),
@@ -101,7 +129,11 @@ class SceneryLayer extends Component with HasGameReference<SkiGame> {
       } else {
         add(
           Bush(
-            worldX: _keepOffRun(side, x + side * 30, Bush.gridWidth * 0.5),
+            worldX: _keepOffRun(
+              side,
+              x + side * (_halfWidth('rock', Rock.gridWidth, factor) + 10),
+              Bush.gridWidth * 0.5,
+            ),
             worldZ: z + game.pixelsToDepth(10),
             factor: 1,
           ),
@@ -125,11 +157,15 @@ class SceneryLayer extends Component with HasGameReference<SkiGame> {
         );
       }
     } else if (roll < 0.82) {
+      final snowmanFactor = _rand(1.1, 1.3);
       add(
         Snowman(
-          worldX: _placeX(side, Snowman.gridWidth * 0.6),
+          worldX: _placeX(
+            side,
+            _halfWidth('snowman', Snowman.gridWidth * 1.2, snowmanFactor),
+          ),
           worldZ: z,
-          factor: _rand(1.1, 1.3),
+          factor: snowmanFactor,
         ),
       );
     } else if (roll < 0.88 && z > _noCabinUntilZ) {
@@ -211,12 +247,33 @@ abstract class Scenery extends PositionComponent
     }
   }
 
+  /// Its name on a theme's scenery sheet ("pine", "cabin"...), or null
+  /// if it's always drawn in code.
+  String? get artName => null;
+
   @override
   void render(Canvas canvas) {
     final s = size.x / gridW;
     canvas.save();
     canvas.scale(s);
-    paintArt(canvas, s * scale.x);
+    final name = artName;
+    final layer = parent;
+    final art = name == null
+        ? null
+        : (layer is SceneryLayer ? layer.art : null) ??
+              SceneryArt.loadedTheme(ActiveTheme.current.value.id);
+    if (art != null && art.frames.containsKey(name)) {
+      // The theme's picture, standing where the code-drawn one would,
+      // one sheet "lane" per grid unit.
+      art.render(
+        canvas,
+        name!,
+        at: Offset(gridW / 2, size.y / s),
+        lanePixels: 1,
+      );
+    } else {
+      paintArt(canvas, s * scale.x);
+    }
     canvas.restore();
   }
 
@@ -247,6 +304,9 @@ class Tree extends Scenery {
   static const double gridWidth = 40, gridHeight = 56;
 
   final TreeShape shape;
+
+  @override
+  String? get artName => shape == TreeShape.pine ? 'pine' : 'fir';
 
   /// Extra snow piled on each tier.
   final bool snowy;
@@ -345,6 +405,9 @@ class Rock extends Scenery {
   Rock({required super.worldX, required super.worldZ, required super.factor})
     : super(gridW: gridWidth, gridH: 28);
 
+  @override
+  String? get artName => 'rock';
+
   static const double gridWidth = 40;
 
   @override
@@ -385,6 +448,9 @@ class Rock extends Scenery {
 class Bush extends Scenery {
   Bush({required super.worldX, required super.worldZ, required super.factor})
     : super(gridW: gridWidth, gridH: 26);
+
+  @override
+  String? get artName => 'bush';
 
   static const double gridWidth = 40;
 
@@ -449,6 +515,9 @@ class Mogul extends Scenery {
 class Snowman extends Scenery {
   Snowman({required super.worldX, required super.worldZ, required super.factor})
     : super(gridW: gridWidth, gridH: 50);
+
+  @override
+  String? get artName => 'snowman';
 
   static const double gridWidth = 32;
 
@@ -521,6 +590,9 @@ class Snowman extends Scenery {
 class Cabin extends Scenery {
   Cabin({required super.worldX, required super.worldZ, required super.factor})
     : super(gridW: gridWidth, gridH: 76);
+
+  @override
+  String? get artName => 'cabin';
 
   static const double gridWidth = 80;
 
@@ -625,4 +697,30 @@ class Cabin extends Scenery {
       );
     }
   }
+}
+
+/// Each Shop theme's own pictures for the decorations beside the run:
+/// assets/scenery/`<id>_sheet.png`, made by tools/build_theme_scenery.py.
+/// Read like an obstacle sheet, with one sheet "lane" per grid unit.
+abstract final class SceneryArt {
+  static const String folder = 'assets/scenery/';
+
+  static final Map<String, Future<ObstacleSheet?>> _loading = {};
+  static final Map<String, ObstacleSheet> _loaded = {};
+
+  /// A theme's pictures, if they have finished loading.
+  static ObstacleSheet? loadedTheme(String themeId) => _loaded[themeId];
+
+  /// Loads a theme's pictures (once), or null if it has none.
+  static Future<ObstacleSheet?> forTheme(String themeId) =>
+      _loading[themeId] ??= () async {
+        try {
+          return _loaded[themeId] = await ObstacleSheet.read(
+            folder,
+            '${themeId}_sheet',
+          );
+        } catch (_) {
+          return null;
+        }
+      }();
 }

@@ -64,7 +64,7 @@ class BadgeMedal extends StatelessWidget {
               ),
               child: Center(
                 child: Icon(
-                  badge.icon,
+                  badge.shownIcon(level),
                   size: size * 0.4,
                   color: earned ? badge.color : const Color(0xFF9EA4C2),
                   shadows: earned
@@ -115,6 +115,8 @@ class BadgeMedal extends StatelessWidget {
     );
     final label = earned
         ? '${badge.nameAt(level)} badge'
+        : badge.hiddenAt(level)
+        ? 'Secret badge, not found yet'
         : '${badge.name} badge, not earned yet';
     return Semantics(
       label: label,

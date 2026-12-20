@@ -529,6 +529,7 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
     skier.startTrick(trick, max(0.1, realLeft));
 
     final points = game.stats.recordCorrect();
+    game.stats.recordTrick(trick);
 
     // Bonus snowflakes come on landing (so they don't hide the trick).
     _bonusOnLanding = game.stats.jumpBonus;

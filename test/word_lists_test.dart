@@ -7,7 +7,7 @@ import 'package:ski_jump_spellers/logic/puzzle_maker.dart';
 import 'package:ski_jump_spellers/logic/word_flow.dart';
 import 'package:ski_jump_spellers/logic/word_lists.dart';
 import 'package:ski_jump_spellers/models/word_list.dart';
-import 'package:ski_jump_spellers/screens/settings_screen.dart';
+import 'package:ski_jump_spellers/screens/word_picker_screen.dart';
 import 'package:ski_jump_spellers/screens/start_screen.dart';
 import 'package:ski_jump_spellers/screens/trophies_screen.dart';
 import 'package:ski_jump_spellers/logic/badges.dart';
@@ -275,8 +275,14 @@ void main() {
 
   group('the screens', () {
     testWidgets('a sum keeps children out of the lists', (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
-      await tester.tap(find.text('Spelling lists'));
+      await tester.pumpWidget(
+        MaterialApp(home: WordPickerScreen(statsStore: MemoryWordStatsStore())),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('My own lists'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No lists yet'), findsOneWidget);
+      await tester.tap(find.text('Grown-ups: add or change lists'));
       await tester.pumpAndSettle();
       expect(find.text('Grown-ups only'), findsOneWidget);
 
@@ -313,7 +319,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: WordListsScreen(statsStore: MemoryWordStatsStore())),
       );
-      expect(find.text('Built-in words'), findsOneWidget);
+      expect(find.text('Built-in words'), findsNothing);
       await tester.tap(find.text('New list'));
       await tester.pumpAndSettle();
 

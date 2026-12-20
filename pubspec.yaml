@@ -95,6 +95,17 @@ flutter:
     - assets/characters/Obstacles/themes/candyland_sheet.json
     - assets/characters/Obstacles/themes/dinosaur_sheet.png
     - assets/characters/Obstacles/themes/dinosaur_sheet.json
+
+    # Each Shop theme's trees and other roadside scenery (made by
+    # tools/build_theme_scenery.py from the files in assets/scenery/raw/).
+    - assets/scenery/classic_sheet.png
+    - assets/scenery/classic_sheet.json
+    - assets/scenery/northern_lights_sheet.png
+    - assets/scenery/northern_lights_sheet.json
+    - assets/scenery/candyland_sheet.png
+    - assets/scenery/candyland_sheet.json
+    - assets/scenery/dinosaur_sheet.png
+    - assets/scenery/dinosaur_sheet.json
     # The landing patches (made by tools/build_landing_sheet.py).
     - assets/landings/landing_sheet.png
     - assets/landings/landing_sheet.json

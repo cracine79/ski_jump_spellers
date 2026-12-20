@@ -7,6 +7,8 @@ import 'package:ski_jump_spellers/game/word_manager.dart';
 import 'package:ski_jump_spellers/logic/app_settings.dart';
 import 'package:ski_jump_spellers/logic/word_choice.dart';
 import 'package:ski_jump_spellers/logic/word_lists.dart';
+import 'package:ski_jump_spellers/screens/grade_screen.dart';
+import 'package:ski_jump_spellers/screens/start_screen.dart';
 import 'package:ski_jump_spellers/screens/word_picker_screen.dart';
 
 WordCategory _category(String id) =>
@@ -53,6 +55,18 @@ void main() {
       expect(WordChoice.words('category:no_such_category'), sampleWords);
     });
 
+    test(
+      'a grade or category choice is remembered when the app reopens',
+      () async {
+        for (final id in [WordChoice.grade(3), 'category:shape_shifters']) {
+          await WordLists.setActive(id);
+          WordLists.activeId.value = '';
+          await WordLists.load(); // As if the app was opened again.
+          expect(WordLists.activeId.value, id);
+        }
+      },
+    );
+
     test('the game plays the chosen words', () async {
       final shapes = _category('shape_shifters');
       await WordLists.setActive(WordChoice.category(shapes));
@@ -62,14 +76,28 @@ void main() {
     });
   });
 
+  testWidgets('the Words button opens the picker on the grade played', (
+    tester,
+  ) async {
+    await WordLists.setActive(WordChoice.grade(3));
+    await tester.pumpWidget(
+      const MaterialApp(home: StartScreen(animate: false)),
+    );
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Words'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ninja Letters'), findsOneWidget); // 3rd grade's tab.
+  });
+
   testWidgets('first launch asks the grade, then plays that grade', (
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: GradeScreen(next: Text('start'))),
+      const MaterialApp(home: GradeScreen(next: Text('start'), animate: false)),
     );
-    expect(find.text('What grade are you in?'), findsOneWidget);
-    await tester.tap(find.text('2nd grade'));
+    expect(find.text('What grade are you in?'), findsWidgets);
+    expect(find.text('Bunny Hill'), findsWidgets);
+    await tester.tap(find.bySemanticsLabel('2nd grade, Blue Run'));
     await tester.pumpAndSettle();
     expect(AppSettings.grade.value, 2);
     expect(WordLists.activeId.value, 'grade:2');

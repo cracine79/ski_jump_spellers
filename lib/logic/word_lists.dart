@@ -50,7 +50,13 @@ abstract final class WordLists {
     }
     lists.value = List.unmodifiable(loaded);
     final active = prefs.getString(_activeKey) ?? '';
-    activeId.value = loaded.any((l) => l.id == active) ? active : '';
+    // A typed list that still exists, or a built-in choice (a grade or a
+    // category); anything else (a deleted list) falls back to the
+    // player's grade.
+    final known =
+        loaded.any((l) => l.id == active) ||
+        (WordChoice.isBuiltIn(active) && active.isNotEmpty);
+    activeId.value = known ? active : WordChoice.forGrade();
   }
 
   /// The list the game plays, or null for built-in words.
