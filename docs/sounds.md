@@ -36,7 +36,7 @@ stays quiet for that sound.
 | animals/moose.m4a | Maple the Moose: a bellow | generated: tool/generate_game_sounds.py writes incoming/moose.wav (no CC0 moose call found) |
 | animals/bear.m4a | Bobble Bear: a growl | [Growl](https://freesound.org/s/771873/) by Cromell, CC0 |
 | animals/yeti.m4a | Yuki the Yeti: a roar, then a giggle | [Monster Short Roar](https://freesound.org/s/132874/) by ecfike + [giggle4](https://freesound.org/s/235165/) by Reitanna, both CC0 |
-| music/theme.m4a | background music (loops) | [Flowerbed Fields Loop](https://opengameart.org/content/flowerbed-fields-loop) on OpenGameArt (check licence: listed as CC0 in search results, page not confirmed) |
+| music/theme.m4a | background music (loops) | [Flowerbed Fields Loop](https://opengameart.org/content/flowerbed-fields-loop) by Zane Little Music on OpenGameArt. CC0 (public domain), page checked 2026-12-20 |
 
 Downloads with Freesound-style names were copied to the names above
 before importing (the husky howl trimmed to start at 4.3 s, the yeti's

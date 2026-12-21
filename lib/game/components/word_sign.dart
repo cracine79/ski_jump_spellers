@@ -187,7 +187,9 @@ class WordSign extends Component with HasGameReference<SkiGame> {
     return skier.y - skier.size.y * skier.anchor.y - skier.airHeight;
   }
 
-  double get _fontSize => (game.size.x * 0.075).clamp(26.0, 44.0);
+  /// The word's size: grows with the screen (7.5% of its width), so it's
+  /// the biggest thing on an iPad too, not stuck at phone size.
+  double get _fontSize => (game.size.x * 0.075).clamp(26.0, 64.0);
 
   /// How much bigger than normal to draw the word: 1 normally; after a
   /// right answer or a correction, springing up to [bigScale], but never

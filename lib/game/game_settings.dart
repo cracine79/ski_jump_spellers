@@ -1,13 +1,20 @@
 /// Settings you might want to tweak while play-testing.
 abstract final class GameSettings {
   /// Seconds from the gapped word appearing above the skier until the
-  /// jumps reach the skier.
+  /// jumps reach the skier. The word appears after the hype line, while
+  /// the sentence is still being said, so some of this is listening.
   ///
   /// The jumps start out of sight over the top of the screen (their
   /// letters already floating at the top), then come into view, and the
   /// skier speeds up all the way in to [takeoffSpeed]. Raise this for more
   /// thinking time.
-  static const double jumpLeadSeconds = 8.0;
+  static const double jumpLeadSeconds = 6.5;
+
+  /// The least quiet time, in seconds, between the sentence ending and
+  /// the jumps reaching the skier: after a long sentence the jumps come
+  /// later than [jumpLeadSeconds], so nobody has to jump while the voice
+  /// is still talking.
+  static const double quietBeforeJump = 3.0;
 
   /// How fast the skier hits the jump, compared with normal: the speed
   /// builds up to this as the jumps come in.

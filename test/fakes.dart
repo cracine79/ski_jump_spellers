@@ -35,6 +35,11 @@ class FakeSpeaker implements Speaker {
   Future<void> stop() async {
     stops++;
   }
+
+  /// Each line takes [delay] (none, if not set).
+  @override
+  Future<Duration?> lengthOf(String text, {String? emphasize}) async =>
+      delay ?? Duration.zero;
 }
 
 /// Silent sound effects that count how often each one was played.

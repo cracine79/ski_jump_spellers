@@ -84,6 +84,42 @@ class VoiceSpeaker implements Speaker {
     }
   }
 
+  /// How long each clip is, once looked up.
+  final Map<String, Duration> _lengths = {};
+
+  /// A second player, only for looking up clips' lengths (never plays).
+  AudioPlayer? _probe;
+
+  @override
+  Future<Duration?> lengthOf(String text, {String? emphasize}) async {
+    final files = await plan(text, emphasize: emphasize);
+    if (files == null) {
+      return _fallback.lengthOf(text, emphasize: emphasize);
+    }
+    var total = wordPause * (files.length - 1);
+    for (final file in files) {
+      final length = await _clipLength(file);
+      if (length == null) return null;
+      total += length;
+    }
+    return total;
+  }
+
+  Future<Duration?> _clipLength(String file) async {
+    final known = _lengths[file];
+    if (known != null) return known;
+    try {
+      final probe = _probe ??= AudioPlayer()
+        ..audioCache = AudioCache(prefix: 'assets/audio/voice/');
+      await probe.setSource(AssetSource(file));
+      final length = await probe.getDuration();
+      if (length != null) _lengths[file] = length;
+      return length;
+    } on Object {
+      return null; // Unknown: the caller guesses.
+    }
+  }
+
   @override
   Future<void> stop() async {
     _line++;

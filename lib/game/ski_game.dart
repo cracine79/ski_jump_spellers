@@ -304,10 +304,18 @@ class SkiGame extends FlameGame with DragCallbacks {
       _spawnedForJump = flow.jumpCount;
       jumps.startRound(
         JumpRound.create(flow.word!, random: _random),
-        traveled + depthForLead(jumpLeadSeconds),
+        traveled + depthForLead(leadFor(flow)),
       );
     }
   }
+
+  /// Seconds until the jumps arrive, from the word appearing: at least
+  /// [jumpLeadSeconds], and long enough to leave
+  /// [GameSettings.quietBeforeJump] after the sentence ends.
+  double leadFor(WordFlow flow) => max(
+    jumpLeadSeconds,
+    flow.voiceAfterShown.inMilliseconds / 1000 + GameSettings.quietBeforeJump,
+  );
 
   // ── Speed around the jumps ─────────────────────────────────────
   //

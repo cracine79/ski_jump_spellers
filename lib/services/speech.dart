@@ -16,6 +16,10 @@ abstract interface class Speaker {
 
   /// Stops speaking straight away.
   Future<void> stop();
+
+  /// About how long saying [text] takes, if known (null if not: the
+  /// caller guesses from its length).
+  Future<Duration?> lengthOf(String text, {String? emphasize});
 }
 
 /// The real voice, using the device's built-in text-to-speech, with the
@@ -113,6 +117,10 @@ class TtsSpeaker implements Speaker {
     await _ready;
     await _tts.stop();
   }
+
+  /// Unknown: the phone's voice can't say in advance.
+  @override
+  Future<Duration?> lengthOf(String text, {String? emphasize}) async => null;
 }
 
 /// A piece of a line to say: either the spelling word (said slower and

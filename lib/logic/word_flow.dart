@@ -185,25 +185,48 @@ class WordFlow extends ChangeNotifier {
     if (run != _run) return;
     _set(JumpPhase.speaking);
 
+    // How long the sentence will take, looked up while the hype line is
+    // said (so the jumps can wait for it: see [voiceAfterShown]).
+    final sentence = sentenceFor(word);
+    final sentenceLength = speaker
+        .lengthOf(sentence, emphasize: word.word)
+        .timeout(const Duration(seconds: 1), onTimeout: () => null)
+        .catchError((Object _) => null);
+
     // 1st time the word is said.
     await speaker.speak(line.spokenFor(word.word), emphasize: word.word);
     if (run != _run) return;
     _banner = null;
-    notifyListeners();
+
+    // SHOW GAP: the word appears once it has been said, always with an
+    // empty blank, while the sentence is said.
+    final length = await sentenceLength ?? guessLength(sentence);
+    if (run != _run) return;
+    _voiceAfterShown = pauseBeforeSentence + length;
+    _answer = Answer.none;
+    _guess = null;
+    manager.wordShown(); // Start timing the answer.
+    _set(JumpPhase.showingWord);
 
     // 2nd time: inside the sentence (or on its own, for a word from a
     // typed-in list with no sentence). Never a 3rd.
     await Future<void>.delayed(pauseBeforeSentence);
     if (run != _run) return;
-    await speaker.speak(sentenceFor(word), emphasize: word.word);
-    if (run != _run) return;
+    await speaker.speak(sentence, emphasize: word.word);
+  }
 
-    // SHOW GAP: only now, with the voice finished, does the word appear,
-    // always with an empty blank.
-    _answer = Answer.none;
-    _guess = null;
-    manager.wordShown(); // Start timing the answer.
-    _set(JumpPhase.showingWord);
+  Duration _voiceAfterShown = Duration.zero;
+
+  /// How long the voice goes on after the word appears (the sentence),
+  /// so the jumps can come late enough to leave quiet time to think.
+  Duration get voiceAfterShown => _voiceAfterShown;
+
+  /// About how long [text] takes to say, when the voice can't tell us
+  /// (the phone's own voice): measured on the recorded sentences, a
+  /// little generous.
+  static Duration guessLength(String text) {
+    final words = text.trim().split(RegExp(r'\s+')).length;
+    return Duration(milliseconds: 1500 + words * 500);
   }
 
   /// A random hype line that doesn't already contain [word], so the word

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:math';
 
 import 'package:flame/game.dart';
@@ -136,5 +138,35 @@ void main() {
     );
     expect(slowest, greaterThan(0.99)); // Never slowed down for them.
     expect(fastest, greaterThan(1.1)); // Sped up into takeoff.
+  });
+
+  test('after a long sentence, the jumps wait for quiet time', () {
+    final flow = WordFlow(
+      speaker: FakeSpeaker(),
+      sounds: FakeSounds(),
+      words: sampleWords,
+    );
+    addTearDown(flow.dispose);
+    final game = SkiGame(wordFlow: flow);
+    // A short sentence: the usual lead.
+    expect(game.leadFor(flow), GameSettings.jumpLeadSeconds);
+  });
+
+  testWidgets('a long sentence pushes the jumps back', (tester) async {
+    final speaker = FakeSpeaker()..delay = const Duration(seconds: 6);
+    final flow = WordFlow(
+      speaker: speaker,
+      sounds: FakeSounds(),
+      words: sampleWords,
+      bannerLead: Duration.zero,
+      pauseBeforeSentence: Duration.zero,
+    );
+    addTearDown(flow.dispose);
+    final game = SkiGame(wordFlow: flow);
+    unawaited(flow.startJump());
+    await tester.pump(const Duration(seconds: 7)); // Past the hype line.
+    expect(flow.phase, JumpPhase.showingWord);
+    expect(game.leadFor(flow), closeTo(6 + GameSettings.quietBeforeJump, 0.01));
+    await tester.pump(const Duration(seconds: 7)); // Let the sentence end.
   });
 }

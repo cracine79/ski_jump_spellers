@@ -143,6 +143,44 @@ void main() {
     }
   });
 
+  test(
+    'the word shows after the hype line, while the sentence is said',
+    () async {
+      speaker.hold = true;
+      final run = flow.startJump();
+      await _until(flow, JumpPhase.speaking);
+      expect(speaker.spoken, hasLength(1)); // The hype line.
+      speaker.finishCurrent();
+      await _until(flow, JumpPhase.showingWord);
+      expect(flow.phase, JumpPhase.showingWord);
+      for (var i = 0; i < 10; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      // Now the sentence, with the word already up.
+      expect(speaker.spoken, hasLength(2));
+      expect(speaker.spoken.last, WordFlow.sentenceFor(flow.word!));
+      expect(flow.phase, JumpPhase.showingWord);
+      speaker.finishCurrent();
+      await run;
+    },
+  );
+
+  test('knows how long the voice goes on after the word shows', () async {
+    speaker.delay = const Duration(milliseconds: 40);
+    await flow.startJump();
+    // The fake says every line takes 40 ms; no pause before the sentence.
+    expect(flow.voiceAfterShown, const Duration(milliseconds: 40));
+  });
+
+  test('guesses a sentence\'s length from its words', () {
+    final short = WordFlow.guessLength('I can jump.');
+    final long = WordFlow.guessLength(
+      'The playful puppy jumped over the big puddle in the yard today.',
+    );
+    expect(short, lessThan(long));
+    expect(long.inMilliseconds, inInclusiveRange(6000, 9000));
+  });
+
   test('the hold times come from the debug panel', () {
     final plain = WordFlow(
       speaker: speaker,

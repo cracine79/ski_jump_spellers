@@ -35,4 +35,11 @@ void main() {
     expect(find.text('PRIVACY'), findsWidgets);
     expect(find.text(privacyPolicy.first.$1), findsOneWidget);
   });
+
+  testWidgets('Settings thanks the music author', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('musicCredit')), 100);
+    expect(find.text(musicCredit), findsOneWidget);
+  });
 }

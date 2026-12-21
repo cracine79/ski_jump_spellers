@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'game/theme.dart';
@@ -15,6 +16,11 @@ Future<void> main() async {
   // Read the saved settings (sound, music, words per course) before
   // showing anything.
   WidgetsFlutterBinding.ensureInitialized();
+  // Upright only, on iPads too: the game isn't made for sideways.
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
   await AppSettings.load();
   await ThemeShop.load(DeviceThemeStore());
   await WordLists.load();

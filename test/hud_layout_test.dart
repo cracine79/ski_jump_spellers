@@ -176,4 +176,48 @@ void main() {
       await tester.pump(const Duration(seconds: 8));
     },
   );
+
+  testWidgets('the word grows with the screen, iPads included', (tester) async {
+    Future<double> signHeight(Size size) async {
+      tester.view
+        ..devicePixelRatio = 2
+        ..physicalSize = size * 2;
+      final flow = WordFlow(
+        speaker: FakeSpeaker(),
+        sounds: FakeSounds(),
+        words: sampleWords,
+        bannerLead: Duration.zero,
+        pauseBeforeSentence: Duration.zero,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: GameScreen(starBank: MemoryStarBank(), wordFlow: flow),
+        ),
+      );
+      final game = (tester.widget(
+        find.byWidgetPredicate((w) => w is GameWidget),
+      ) as GameWidget<SkiGame>).game!;
+      var tallest = 0.0;
+      for (var i = 0; i < 300; i++) {
+        await tester.pump(const Duration(milliseconds: 33));
+        final sign = game.world.children.whereType<WordSign>().firstOrNull;
+        final rect = sign?.drawnRect;
+        if (rect != null && flow.phase == JumpPhase.showingWord) {
+          tallest = rect.height > tallest ? rect.height : tallest;
+        }
+      }
+      await tester.pumpWidget(const SizedBox());
+      flow.dispose();
+      return tallest;
+    }
+
+    addTearDown(tester.view.reset);
+    final phone = await signHeight(const Size(393, 852));
+    final iPad = await signHeight(const Size(820, 1180));
+    expect(phone, greaterThan(0));
+    // About twice as big, as the screen is about twice as wide (it used
+    // to stop growing at phone-ish size).
+    expect(iPad / phone, greaterThan(1.8));
+  });
 }

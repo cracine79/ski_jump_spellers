@@ -191,6 +191,18 @@ class SettingsScreen extends StatelessWidget {
                         );
                       },
                     ),
+                    const SizedBox(height: 18),
+                    // A thank-you to the music's author (not required).
+                    const Text(
+                      musicCredit,
+                      key: Key('musicCredit'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Palette.ink,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     // Only when running from your computer.
                     if (kDebugMode) ...[
                       const SizedBox(height: 14),
@@ -221,6 +233,9 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 }
+
+/// Thanks the author of the background music, which is free to use (CC0).
+const musicCredit = 'Music: Flowerbed Fields by Zane Little Music';
 
 /// One setting on a white rounded card.
 class _Card extends StatelessWidget {

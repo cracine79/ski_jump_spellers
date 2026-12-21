@@ -120,12 +120,15 @@ class _GradeScreenState extends State<GradeScreen>
 
   Widget _page(BoxConstraints box) {
     // Everything fits one screen: the signs share what the header leaves.
-    final width = min(box.maxWidth - 32, 460.0);
-    final header = min(170.0, box.maxHeight * 0.24);
-    final footer = 34.0;
-    final gap = 12.0;
+    // On big screens (iPads) it all grows, up to 1.6 times phone size, and
+    // sits in the middle rather than crowding the top.
+    final grow = min(box.maxWidth / 500, box.maxHeight / 900).clamp(1.0, 1.6);
+    final width = min(box.maxWidth - 32, 460.0 * grow);
+    final header = min(170.0 * grow, box.maxHeight * 0.24);
+    final footer = 34.0 * grow;
+    final gap = 12.0 * grow;
     final signHeight = min(
-      120.0,
+      120.0 * grow,
       (box.maxHeight - header - footer - gap * 5) / 4,
     );
     return Center(
@@ -133,6 +136,7 @@ class _GradeScreenState extends State<GradeScreen>
         width: width,
         child: Column(
           children: [
+            const Spacer(),
             SizedBox(
               height: header,
               child: _Greeting(t: _t),
@@ -150,14 +154,14 @@ class _GradeScreenState extends State<GradeScreen>
                 ),
               ),
             ],
-            const Spacer(),
+            const Spacer(flex: 2),
             SizedBox(
               height: footer,
-              child: const Center(
+              child: Center(
                 child: OutlinedLabel(
                   'You can pick other words any time.',
-                  fontSize: 16,
-                  outlineWidth: 3.5,
+                  fontSize: 16 * grow,
+                  outlineWidth: 3.5 * grow,
                 ),
               ),
             ),
