@@ -130,7 +130,7 @@ class _WordPickerScreenState extends State<WordPickerScreen> {
   }
 
   int _mastered(Iterable<String> words) =>
-      words.where((w) => _stats[w]?.mastered ?? false).length;
+      words.where((w) => _stats[w]?.everMastered ?? false).length;
 
   @override
   Widget build(BuildContext context) {

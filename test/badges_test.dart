@@ -131,14 +131,19 @@ void main() {
       for (final c in wordCategories) {
         final patch = _badge('category_${c.id}');
         expect(patch.name, c.name);
-        expect(patch.hint(1), startsWith('Master all '));
+        final total = sampleWords
+            .where((w) => c.patterns.contains(w.game.pattern))
+            .length;
+        expect(patch.goals, [5, 12, total]);
+        expect(patch.hint(5), 'Master 5 ${c.name} words');
+        expect(patch.hint(total), 'Master all $total ${c.name} words');
       }
       expect(_badge('mountain_1').name, 'Bunny Hill Champ');
       expect(_badge('mountain_4').name, 'Double Black Champ');
       expect(_badge('top_of_the_world').group, BadgeGroup.doubleBlack);
     });
 
-    test('a patch needs every word in its category mastered', () {
+    test('a patch: bronze, silver, then gold for every word mastered', () {
       final magicE = wordCategories.firstWhere((c) => c.id == 'magic_e');
       final words = {
         for (final w in sampleWords)
@@ -146,8 +151,22 @@ void main() {
       };
       final patch = _badge('category_magic_e');
       final allButOne = words.skip(1).toSet();
-      expect(patch.levelFor(BadgeFacts(masteredWords: allButOne)), 0);
-      expect(patch.levelFor(BadgeFacts(masteredWords: words)), 1);
+      expect(
+        patch.levelFor(BadgeFacts(masteredWords: words.take(4).toSet())),
+        0,
+      );
+      expect(
+        patch.levelFor(BadgeFacts(masteredWords: words.take(5).toSet())),
+        1,
+      );
+      expect(
+        patch.levelFor(BadgeFacts(masteredWords: words.take(12).toSet())),
+        2,
+      );
+      expect(patch.levelFor(BadgeFacts(masteredWords: allButOne)), 2);
+      expect(patch.levelFor(BadgeFacts(masteredWords: words)), 3);
+      // Words from other categories don't count.
+      expect(patch.levelFor(BadgeFacts(masteredWords: _wordsOf(2))), 0);
       // One category isn't the whole mountain.
       expect(
         _badge('mountain_1').levelFor(BadgeFacts(masteredWords: words)),

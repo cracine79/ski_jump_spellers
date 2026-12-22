@@ -60,7 +60,8 @@ class WordStats {
     this.lastWrong,
     this.streak = 0,
     this.streakRun,
-  });
+    bool everMastered = false,
+  }) : _everMastered = everMastered || streak >= masteredAfter;
 
   final String word;
 
@@ -92,6 +93,15 @@ class WordStats {
   /// Right in [masteredAfter] runs in a row: the player knows this word.
   bool get mastered => streak >= masteredAfter;
 
+  /// Mastered at some point, even if it was missed since. Badges count
+  /// these, so badge progress never goes backwards (the word still comes
+  /// back for practice once it's missed).
+  bool get everMastered => _everMastered;
+  bool _everMastered;
+
+  /// Right in one run, one more to master it.
+  bool get halfway => streak > 0 && !mastered;
+
   // ── Saving and loading ──────────────────────────────────────────
   // Dates are saved as text like "2026-12-17T10:30:00.000".
 
@@ -103,6 +113,7 @@ class WordStats {
     'lastWrong': lastWrong?.toIso8601String(),
     'streak': streak,
     'streakRun': streakRun,
+    'everMastered': everMastered,
   };
 
   factory WordStats.fromJson(Map<String, dynamic> json) => WordStats(
@@ -113,6 +124,7 @@ class WordStats {
     lastWrong: DateTime.tryParse(json['lastWrong'] as String? ?? ''),
     streak: json['streak'] as int? ?? 0,
     streakRun: json['streakRun'] as int?,
+    everMastered: json['everMastered'] as bool? ?? false,
   );
 }
 
@@ -189,11 +201,15 @@ class MemoryWordStatsStore implements WordStatsStore {
 ///     not played for the longest time (never-played words before all of
 ///     them; ties in random order). So every run brings different
 ///     words, and over a few runs every word in the list comes up.
-///     Words missed the last time they were played ("trouble words")
-///     come back first, but at most [troublePerGroup] in each group of
-///     [rampSize], so a run never feels like nothing but mistakes. Each
-///     group is then put easiest first, so a course still warms up
-///     gently.
+///     Words to practise come back first: words missed the last time
+///     they were played ("trouble words", at most [troublePerGroup] in
+///     each group), then words right once in an earlier run and one more
+///     run from mastered ("halfway words", oldest first), up to
+///     [reviewPerGroup] in each group of [rampSize] all told. So words
+///     come back soon enough to be mastered, but every group still has
+///     new words. Each group is then put easiest first, so a course still
+///     warms up gently. Mastered words wait until every other word has
+///     had a turn.
 ///  3. If a course needs more words than the list has, the queue runs out
 ///     and is refilled: words missed this run first (most-missed first),
 ///     then the rest again, in the same order as above.
@@ -219,6 +235,11 @@ class WordManager {
     runId = _now().microsecondsSinceEpoch;
   }
 
+  /// How many words there are to play. A course is no longer than this
+  /// (unless the list is shorter than the shortest course), so no word
+  /// comes up twice in a run except a missed word's second try.
+  int get wordCount => _words.length;
+
   /// Tells this run apart from every other (for [WordStats.streak]).
   late final int runId;
 
@@ -240,11 +261,23 @@ class WordManager {
   /// each group of [rampSize].
   static const int troublePerGroup = 2;
 
+  /// The most words to practise (trouble and halfway words together) in
+  /// each group of [rampSize]: the rest are new words.
+  static const int reviewPerGroup = 3;
+
   /// Missed the last time it was played (in an earlier run: a word put
   /// right later in the same run isn't trouble any more).
   bool _isTrouble(SpellingWord w) {
     final s = _stats[w.word];
     return s != null && s.timesWrong > 0 && s.streak == 0;
+  }
+
+  /// Right once in an earlier run, one more run to master it. (Right
+  /// earlier in this run doesn't count: a second right answer in the same
+  /// run wouldn't master it.)
+  bool _isHalfway(SpellingWord w) {
+    final s = _stats[w.word];
+    return s != null && s.halfway && s.streakRun != runId;
   }
 
   // ── Choosing words ──────────────────────────────────────────────
@@ -326,25 +359,45 @@ class WordManager {
           if (byLastSeen != 0) return byLastSeen;
           return tieBreak[a]!.compareTo(tieBreak[b]!);
         });
-    // Trouble words first (the ones waiting longest first), a few in each
-    // group, the rest filling the groups in order.
+    // Words to practise first, a few in each group: trouble words (the
+    // ones waiting longest first), then halfway words (the ones played
+    // longest ago first, as [rest] is). New words fill the rest of each
+    // group, in order; once they run out, the words to practise do.
     final trouble = rest.where(_isTrouble).toList()
       ..sort((a, b) {
         final lastA = _stats[a.word]?.lastWrong ?? never;
         final lastB = _stats[b.word]?.lastWrong ?? never;
         return lastA.compareTo(lastB);
       });
-    final others = rest.where((w) => !_isTrouble(w)).toList();
-    while (trouble.isNotEmpty || others.isNotEmpty) {
+    final halfway = rest.where(_isHalfway).toList();
+    bool isMastered(SpellingWord w) => _stats[w.word]?.mastered ?? false;
+    final others = rest
+        .where((w) => !_isTrouble(w) && !_isHalfway(w) && !isMastered(w))
+        .toList();
+    // Mastered words last, after every word still to master.
+    final mastered = rest.where(isMastered).toList();
+    while (trouble.isNotEmpty ||
+        halfway.isNotEmpty ||
+        others.isNotEmpty ||
+        mastered.isNotEmpty) {
       final group = <SpellingWord>[];
       while (group.length < troublePerGroup && trouble.isNotEmpty) {
         group.add(trouble.removeAt(0));
+      }
+      while (group.length < reviewPerGroup && halfway.isNotEmpty) {
+        group.add(halfway.removeAt(0));
       }
       while (group.length < rampSize && others.isNotEmpty) {
         group.add(others.removeAt(0));
       }
       while (group.length < rampSize && trouble.isNotEmpty) {
         group.add(trouble.removeAt(0));
+      }
+      while (group.length < rampSize && halfway.isNotEmpty) {
+        group.add(halfway.removeAt(0));
+      }
+      while (group.length < rampSize && mastered.isNotEmpty) {
+        group.add(mastered.removeAt(0));
       }
       final order = {for (final (n, w) in group.indexed) w: n};
       group.sort((a, b) {
@@ -468,6 +521,7 @@ class WordManager {
     } else if (stats.streakRun != runId) {
       stats.streak++;
       stats.streakRun = runId;
+      if (stats.mastered) stats._everMastered = true;
     }
     if (!wasMastered && stats.mastered) _newlyMastered.add(word.word);
     // Save, unless the old stats haven't been loaded yet: saving now would

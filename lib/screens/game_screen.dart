@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
@@ -92,8 +93,14 @@ class _GameScreenState extends State<GameScreen> {
           store: DeviceWordStatsStore(),
         ),
       );
+  // A list shorter than the course makes a shorter course, so no word
+  // comes up twice (except a missed word's second try). But a course is
+  // always at least [AppSettings.minWords] long: a tiny list repeats.
   late final RunStats _stats = RunStats(
-    courseLength: widget.courseLength ?? DebugTweaks.wordsPerCourse.value,
+    courseLength: min(
+      widget.courseLength ?? DebugTweaks.wordsPerCourse.value,
+      max(_flow.manager.wordCount, AppSettings.minWords),
+    ),
   );
   final Reaction _reaction = Reaction();
   late final SkiGame _game = SkiGame(
@@ -219,7 +226,7 @@ class _GameScreenState extends State<GameScreen> {
       topSpeed: _stats.topSpeed,
       bestStreak: _stats.bestStreak,
       comebacks: manager.comebacks,
-      wordsMastered: wordStats.values.where((s) => s.mastered).length,
+      wordsMastered: wordStats.values.where((s) => s.everMastered).length,
       listReadyForTest:
           progress != null &&
           progress.total > 0 &&
@@ -230,7 +237,7 @@ class _GameScreenState extends State<GameScreen> {
       snowflakesTotal: snowflakes,
       masteredWords: {
         for (final s in wordStats.values)
-          if (s.mastered) s.word,
+          if (s.everMastered) s.word,
       },
       signatureCharacters: TrickBook.withOwnTrick(tricks),
       superstarCharacters: TrickBook.withOwnTrick(tricks, superTricks: true),
@@ -240,7 +247,7 @@ class _GameScreenState extends State<GameScreen> {
           .where((a) => a.correct)
           .fold(0, (most, a) => a.word.length > most ? a.word.length : most),
       masteredAfterMisses: wordStats.values.any(
-        (s) => s.mastered && s.timesWrong >= 3,
+        (s) => s.everMastered && s.timesWrong >= 3,
       ),
       categoriesPlayed: history.categories.length,
       homeworkRuns: history.homeworkRuns,

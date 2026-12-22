@@ -223,7 +223,8 @@ void main() {
         lastWrong: now.subtract(Duration(hours: 5 - i)),
       );
     }
-    // ...and one missed, then got right in a later run: not trouble now.
+    // ...and one missed, then got right in a later run: not trouble now,
+    // but halfway to mastered, so it comes back too.
     final fixed = sampleWords[40];
     store.saved[fixed.word] = WordStats(
       word: fixed.word,
@@ -242,7 +243,7 @@ void main() {
       final expected = missed.skip(g * 2).take(2).toSet();
       expect(group.intersection(missed.toSet()), expected, reason: 'group $g');
     }
-    expect(first15, isNot(contains(fixed)));
+    expect(first15.take(5), contains(fixed));
   });
 
   test('the bonus word: a hard one not played this run, from the list', () {
@@ -275,5 +276,126 @@ void main() {
     final one = WordManager([two.first]);
     one.recordAnswer(one.next(), two.first.game.missing);
     expect(one.bonusWord(), two.first); // The only word there is.
+  });
+
+  test(
+    'halfway words come back next run: up to 3 in 5, the rest new',
+    () async {
+      final now = DateTime(2026, 12, 18);
+      final store = MemoryWordStatsStore();
+      // Ten words right once in an earlier run (the oldest first).
+      final halfway = sampleWords.skip(30).take(10).toList();
+      for (final (i, w) in halfway.indexed) {
+        store.saved[w.word] = WordStats(
+          word: w.word,
+          timesSeen: 1,
+          streak: 1,
+          streakRun: 1,
+          lastSeen: now.subtract(Duration(hours: 10 - i)),
+        );
+      }
+      final manager = WordManager(sampleWords, store: store, random: Random(5));
+      await manager.load();
+      final first10 = [for (var i = 0; i < 10; i++) manager.next()];
+      for (var g = 0; g < 2; g++) {
+        final group = first10.skip(g * 5).take(5).toSet();
+        expect(
+          group.intersection(halfway.toSet()),
+          halfway.skip(g * 3).take(3).toSet(),
+          reason: 'group $g',
+        );
+      }
+    },
+  );
+
+  test('a 5-word run: 2 trouble words, 1 halfway word, 2 new', () async {
+    final now = DateTime(2026, 12, 18);
+    final store = MemoryWordStatsStore();
+    final trouble = sampleWords.skip(10).take(3).toList();
+    for (final w in trouble) {
+      store.saved[w.word] = WordStats(
+        word: w.word,
+        timesSeen: 1,
+        timesWrong: 1,
+        lastSeen: now,
+        lastWrong: now,
+      );
+    }
+    final halfway = sampleWords.skip(20).take(3).toList();
+    for (final w in halfway) {
+      store.saved[w.word] = WordStats(
+        word: w.word,
+        timesSeen: 1,
+        streak: 1,
+        streakRun: 1,
+        lastSeen: now,
+      );
+    }
+    final manager = WordManager(sampleWords, store: store, random: Random(6));
+    await manager.load();
+    final run = {for (var i = 0; i < 5; i++) manager.next()};
+    expect(run.intersection(trouble.toSet()), hasLength(2));
+    expect(run.intersection(halfway.toSet()), hasLength(1));
+    expect(run.difference({...trouble, ...halfway}), hasLength(2));
+  });
+
+  test('right twice in one run is only halfway: it waits for next run', () {
+    final two = sampleWords.take(6).toList();
+    final manager = WordManager(two, random: Random(7));
+    // A course longer than the list: every word right, then the refill.
+    for (var i = 0; i < 6; i++) {
+      final w = manager.next();
+      manager.recordAnswer(w, w.game.missing);
+    }
+    for (final w in two) {
+      expect(manager.allStats[w.word]!.streak, 1);
+      expect(manager.allStats[w.word]!.mastered, isFalse);
+    }
+  });
+
+  test('mastered words wait until every other word has had a turn', () async {
+    final now = DateTime(2026, 12, 18);
+    final store = MemoryWordStatsStore();
+    final words = sampleWords.take(10).toList();
+    // Five mastered long ago, five played just now (not mastered).
+    for (final (i, w) in words.indexed) {
+      store.saved[w.word] = WordStats(
+        word: w.word,
+        timesSeen: 2,
+        streak: i < 5 ? 2 : 0,
+        lastSeen: i < 5 ? now.subtract(const Duration(days: 30)) : now,
+      );
+    }
+    final manager = WordManager(words, store: store, random: Random(8));
+    await manager.load();
+    final first5 = {for (var i = 0; i < 5; i++) manager.next()};
+    expect(first5, words.skip(5).toSet());
+  });
+
+  test('a word once mastered stays "ever mastered" after a miss', () async {
+    final word = sampleWords.first;
+    final store = MemoryWordStatsStore()
+      ..saved[word.word] = WordStats(word: word.word, timesSeen: 1, streak: 1);
+    final manager = WordManager([word, sampleWords[1]], store: store);
+    await manager.load();
+    // Right in this run too: mastered.
+    manager.recordAnswer(word, word.game.missing);
+    expect(manager.allStats[word.word]!.mastered, isTrue);
+    // Missed later: not mastered for practice, but still for badges.
+    manager.recordAnswer(word, _wrongFor(word));
+    final stats = manager.allStats[word.word]!;
+    expect(stats.mastered, isFalse);
+    expect(stats.everMastered, isTrue);
+    // And that's saved.
+    expect(WordStats.fromJson(stats.toJson()).everMastered, isTrue);
+  });
+
+  test('old saved stats: a mastered word counts as ever mastered', () {
+    final stats = WordStats.fromJson({'word': 'cat', 'streak': 2});
+    expect(stats.everMastered, isTrue);
+    expect(
+      WordStats.fromJson({'word': 'cat', 'streak': 1}).everMastered,
+      isFalse,
+    );
   });
 }

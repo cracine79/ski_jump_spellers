@@ -69,4 +69,28 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     expect(speaker.stops, greaterThan(stopsBefore));
   });
+
+  for (final (words, course) in [(8, 8), (3, 5)]) {
+    testWidgets('a $words-word list on a 10-word course: $course words', (
+      tester,
+    ) async {
+      final flow = WordFlow(
+        speaker: FakeSpeaker()..hold = true,
+        sounds: FakeSounds(),
+        words: sampleWords.take(words).toList(),
+      );
+      addTearDown(flow.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameScreen(
+            starBank: MemoryStarBank(),
+            wordFlow: flow,
+            courseLength: 10,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.bySemanticsLabel('0 of $course words done'), findsOneWidget);
+    });
+  }
 }

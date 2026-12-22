@@ -78,7 +78,8 @@ class BadgeFacts {
   /// Words got right after being missed earlier the same run.
   final int comebacks;
 
-  /// Words mastered, in all lists and the built-in words.
+  /// Words ever mastered (even if missed since), in all lists and the
+  /// built-in words.
   final int wordsMastered;
 
   /// Every word in the spelling list being played is mastered, on or
@@ -92,7 +93,8 @@ class BadgeFacts {
   final bool charactersUnlocked;
   final int snowflakesTotal;
 
-  /// Every word mastered, in all lists and the built-in words.
+  /// Every word ever mastered (even if missed since), in all lists and
+  /// the built-in words.
   final Set<String> masteredWords;
 
   /// Characters who've ever landed one of their own everyday tricks, one
@@ -533,9 +535,9 @@ final List<GameBadge> allBadges = [
   ...mountainBadges,
 ];
 
-/// The Mountains: a patch for each category (master all its words), a
-/// champ trophy for each grade (master all its words), and Top of the
-/// World for all four.
+/// The Mountains: a patch for each category (bronze, silver and gold for
+/// mastering 5, 12 and all its words), a champ trophy for each grade
+/// (master all its words), and Top of the World for all four.
 final List<GameBadge> mountainBadges = [
   for (final grade in Mountain.all) ...[
     for (final c in wordCategories.where((c) => c.grade == grade.grade))
@@ -545,9 +547,12 @@ final List<GameBadge> mountainBadges = [
         group: grade.group,
         icon: Icons.flag_rounded,
         color: grade.color,
-        goals: const [1],
-        measure: (f) => _done(_allMastered(f, _categoryWords(c))),
-        hint: (_) => 'Master all ${_categoryWords(c).length} ${c.name} words',
+        goals: [5, 12, _categoryWords(c).length],
+        measure: (f) =>
+            _categoryWords(c).where(f.masteredWords.contains).length,
+        hint: (goal) => goal >= _categoryWords(c).length
+            ? 'Master all $goal ${c.name} words'
+            : 'Master $goal ${c.name} words',
       ),
     GameBadge(
       id: 'mountain_${grade.grade}',
