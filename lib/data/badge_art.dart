@@ -1,0 +1,38 @@
+/// Badges that have an illustrated emblem in `assets/badges/<id>.png`.
+/// A badge not listed here shows its icon instead.
+///
+/// Made by tools/build_badge_art.py.
+const Set<String> badgeArt = {
+  'clean_run',
+  'signature_move',
+  'superstar',
+  'trick_collector',
+  'triple_super',
+  'long_haul',
+  'perfect_speller',
+  'all_the_snowflakes',
+  'big_air',
+  'speedy',
+  'hot_streak',
+  'word_wizard',
+  'comeback_kid',
+  'test_ready',
+  'trail_explorer',
+  'big_word_boss',
+  'never_give_up',
+  'homework_hero',
+  'snow_day_streak',
+  'ski_buddy',
+  'snowflake_collector',
+  'full_crew',
+  'world_traveler',
+  'team_player',
+  'yeti_sighting',
+  'oopsie_daisy',
+  'snowball_surprise',
+  'mountain_1',
+  'mountain_2',
+  'mountain_3',
+  'mountain_4',
+  'top_of_the_world',
+};

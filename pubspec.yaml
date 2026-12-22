@@ -64,6 +64,7 @@ flutter:
 
   assets:
     - assets/audio/
+    - assets/badges/
     # Recorded sounds (CC0): see docs/sounds.md.
     - assets/audio/animals/
     - assets/audio/music/

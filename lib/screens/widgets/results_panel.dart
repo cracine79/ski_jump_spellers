@@ -1214,12 +1214,30 @@ class _BadgeRevealState extends State<BadgeReveal>
         opacity: t > 0 ? 1 : 0,
         child: Column(
           children: [
-            Transform.scale(
-              scale: Curves.elasticOut.transform(t),
-              child: Transform.rotate(
-                angle: (1 - t) * -0.5,
-                child: BadgeMedal(badge: b.badge, level: b.level, size: size),
-              ),
+            Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                // A burst of sparkles as the badge pops in.
+                if (t > 0 && t < 1)
+                  IgnorePointer(
+                    child: CustomPaint(
+                      size: Size.square(size),
+                      painter: _SparkleBurst(t, b.badge.color),
+                    ),
+                  ),
+                Transform.scale(
+                  scale: Curves.elasticOut.transform(t),
+                  child: Transform.rotate(
+                    angle: (1 - t) * -0.5,
+                    child: BadgeMedal(
+                      badge: b.badge,
+                      level: b.level,
+                      size: size,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 6),
             Text(
@@ -1338,4 +1356,41 @@ class _BonusRibbon extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Sparkles flying out from a badge as it pops in, at [t] (0–1).
+class _SparkleBurst extends CustomPainter {
+  _SparkleBurst(this.t, this.color);
+
+  final double t;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final out = Curves.easeOutCubic.transform(t);
+    final fade = (1 - t).clamp(0.0, 1.0);
+    const count = 14;
+    for (var i = 0; i < count; i++) {
+      final a = i * 2 * pi / count + (i.isEven ? 0 : 0.2);
+      final reach = size.width * (i.isEven ? 0.95 : 0.75) * out;
+      final p = c + Offset(cos(a), sin(a)) * reach;
+      final r = size.width * (i.isEven ? 0.07 : 0.05) * (0.4 + fade);
+      final tint = i % 3 == 0
+          ? Palette.yellow
+          : i % 3 == 1
+          ? Colors.white
+          : color;
+      final paint = Paint()
+        ..color = tint.withValues(alpha: fade)
+        ..strokeWidth = r * 0.45
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(p - Offset(r, 0), p + Offset(r, 0), paint);
+      canvas.drawLine(p - Offset(0, r), p + Offset(0, r), paint);
+      canvas.drawCircle(p, r * 0.35, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SparkleBurst old) => old.t != t;
 }
