@@ -44,6 +44,16 @@ class WordSign extends Component with HasGameReference<SkiGame> {
   /// or null while it's normal size.
   double? _bigT;
 
+  /// 0 = showing, 1 = faded away: on the bonus jump, once the word is
+  /// right, the sign fades out and the word moves to a banner under the
+  /// counters (BonusWordBanner, on the screen), so the skier and their
+  /// trick have the middle of the screen.
+  double _dock = 0;
+
+  /// Whether the sign is (on its way to being) handed over to the banner
+  /// (for tests).
+  bool get docking => _dock > 0.01;
+
   /// The most the finished word grows (it's also kept within the screen).
   static const double bigScale = 1.9;
 
@@ -112,6 +122,7 @@ class WordSign extends Component with HasGameReference<SkiGame> {
       _gapCells = blankCells;
       _appear = 0;
       _bigT = null;
+      _dock = 0;
     }
     // Follow the answer only while the flow is still on our word.
     if (_showing && identical(word, shownWord)) {
@@ -169,6 +180,16 @@ class WordSign extends Component with HasGameReference<SkiGame> {
       _ => 0.0,
     };
     _shrink += (target - _shrink) * (1 - exp(-dt * 6));
+
+    // The bonus word was right: fade away (the banner takes over).
+    final dockTo = flow.isBonus && _answer == Answer.correct ? 1.0 : 0.0;
+    if (dockTo > _dock || shownWord == null) {
+      // On real time, not game time: the game nearly stops while the
+      // trick buttons are up.
+      final realDt = dt / max(game.timeScale, 0.01);
+      _dock += (dockTo - _dock) * (1 - exp(-realDt * 6));
+      if (shownWord == null) _dock = 0;
+    }
 
     // In the air, rise above the tallest trick pose (eased, so it glides
     // up and back down rather than jumping).
@@ -316,10 +337,12 @@ class WordSign extends Component with HasGameReference<SkiGame> {
         ? sin(_answerT * 45) * fontSize * 0.2 * max(0, 1 - _answerT / 0.7)
         : 0.0;
 
+    // (Handed over to the bonus banner: fade away.)
+    final seen = opacity * (1 - _smoothStep(_dock));
     canvas.save();
-    if (opacity < 1) {
+    if (seen < 1) {
       // Fading out: draw everything onto a see-through layer.
-      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, seen));
     }
     canvas.translate(pivot.dx + shake, pivot.dy);
     canvas.scale(pop);
@@ -396,7 +419,7 @@ class WordSign extends Component with HasGameReference<SkiGame> {
     }
 
     if (answer == Answer.correct) _paintSparkles(canvas, panel, fontSize);
-    if (opacity < 1) canvas.restore(); // The see-through layer.
+    if (seen < 1) canvas.restore(); // The see-through layer.
     canvas.restore();
   }
 
@@ -578,6 +601,11 @@ class WordSign extends Component with HasGameReference<SkiGame> {
   static double _easeOut(double t) => 1 - (1 - t) * (1 - t);
 
   /// Shoots slightly past 1, then settles: a springy pop.
+  static double _smoothStep(double t) {
+    final x = t.clamp(0.0, 1.0);
+    return x * x * (3 - 2 * x);
+  }
+
   static double _easeOutBack(double t) {
     const c1 = 1.70158, c3 = c1 + 1;
     final u = t - 1;

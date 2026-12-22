@@ -5,7 +5,10 @@
   "Hold on tight! Spell {word}!": "h_hold_on_tight_spell_81b63f.m4a",
   "Here we go! Spell {word}!": "h_here_we_go_spell_03d79e.m4a",
   "Radical ramp ahead! Spell {word}!": "h_radical_ramp_ahead_spell_d31e71.m4a",
-  "Get ready to fly! Spell {word}!": "h_get_ready_to_fly_spell_0e5a7b.m4a"
+  "Get ready to fly! Spell {word}!": "h_get_ready_to_fly_spell_0e5a7b.m4a",
+  "Perfect run! Time for the bonus jump! Spell {word}!": "h_perfect_run_time_for_the_ac8d2b.m4a",
+  "You did it, a perfect run! Now for the big one! Spell {word}!": "h_you_did_it_a_perfect_run_e4db57.m4a",
+  "Perfect run! The crowd wants more! Spell {word}!": "h_perfect_run_the_crowd_wa_d41099.m4a"
  },
  "words": {
   "jump": "w_jump_2cca6f.m4a",
@@ -497,6 +500,9 @@
   "chocolate": "w_chocolate_7ad81a.m4a"
  },
  "lines": {
+  "What a jump!": "x_what_a_jump_69014c.m4a",
+  "Incredible!": "x_incredible_6d0e23.m4a",
+  "That was amazing!": "x_that_was_amazing_711190.m4a",
   "The skier made a big jump off the snowy ramp.": "s_jump_805416.m4a",
   "We rode the red sled all the way down the hill.": "s_sled_7fff91.m4a",
   "The robin kept her blue eggs warm in the nest.": "s_nest_c15ca6.m4a",

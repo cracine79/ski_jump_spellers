@@ -17,7 +17,20 @@ class PopupText extends Component with HasGameReference<SkiGame> {
     this.color = Palette.yellow,
     this.big = false,
     this.bouncy = false,
+    this.fontSize,
+    this.realTime = false,
+    this.lifeSeconds = 1.3,
   }) : super(priority: 14); // Behind the word sign (15).
+
+  /// Letter size, if not the usual (the picked bonus trick is bigger).
+  final double? fontSize;
+
+  /// Counts its time on the clock, not game time (so it doesn't hang
+  /// around for ages in slow motion).
+  final bool realTime;
+
+  /// Seconds on screen.
+  final double lifeSeconds;
 
   final String text;
   final Offset at;
@@ -27,8 +40,7 @@ class PopupText extends Component with HasGameReference<SkiGame> {
   /// Springs in with a wobbly bounce and a little wiggle (trick names).
   final bool bouncy;
 
-  /// Seconds on screen.
-  static const double life = 1.3;
+  double get life => lifeSeconds;
 
   double _t = 0;
   TextPainter? _fill, _outline;
@@ -36,13 +48,13 @@ class PopupText extends Component with HasGameReference<SkiGame> {
   @override
   void update(double dt) {
     super.update(dt);
-    _t += dt;
+    _t += realTime ? dt / max(game.timeScale, 0.05) : dt;
     if (_t >= life) removeFromParent();
   }
 
   @override
   void render(Canvas canvas) {
-    final size = bouncy ? 28.0 : (big ? 27.0 : 24.0);
+    final size = fontSize ?? (bouncy ? 28.0 : (big ? 27.0 : 24.0));
     _fill ??= _painter(size, outline: false);
     _outline ??= _painter(size, outline: true);
 

@@ -15,7 +15,8 @@ credit required). Note each one's page below when you add it.
 | sparkle.wav | right answer (with cheer_short) | tool/generate_game_sounds.py |
 | cheer_short.wav | right answer: a quick "yay" | tool/generate_game_sounds.py (from cheer.wav) |
 | cheer.wav | crossing the finish line | tool/generate_cheer.py |
-| fanfare.wav | unlocking a character | tool/generate_game_sounds.py |
+| fanfare.wav | unlocking a character; finishing after the bonus jump | tool/generate_game_sounds.py |
+| firework.wav | fireworks after the bonus jump trick | tool/generate_firework.py |
 | bonk.wav | bumping an obstacle; wipeouts | tool/generate_bonk.py |
 | poof.wav, bounce.wav, boing.wav, rustle.wav, swish.wav | hazard landings (poof also on wipeouts) | tool/generate_hazard_sounds.py |
 | chime_0 … chime_7.wav | picking up snowflakes | tool/generate_chimes.py |

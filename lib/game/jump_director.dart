@@ -9,6 +9,8 @@ import '../logic/jump_round.dart';
 import '../logic/reaction.dart';
 import '../logic/word_flow.dart';
 import '../services/sound_effects.dart';
+import 'components/confetti.dart';
+import 'components/fireworks.dart';
 import 'components/flying_letters.dart';
 import 'components/jump_ramp.dart';
 import 'components/landing.dart';
@@ -75,6 +77,23 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
   /// A super trick goes this much higher.
   static const double superLift = 1.6;
 
+  /// The bonus jump (after a perfect run) goes this much higher than a
+  /// normal one, and stays up [bonusAirScale] times as long.
+  static const double bonusLift = 2.6, bonusAirScale = 1.35;
+
+  /// On the bonus jump, the trick buttons appear this far through the
+  /// time in the air (0 = takeoff, 1 = touchdown), near the top.
+  static const double choiceAt = 0.42;
+
+  /// How fast game time runs while the trick buttons are up: almost
+  /// still, so the skier hangs in the air.
+  static const double choiceSlowMotion = 0.04;
+
+  /// How fast game time runs while the picked trick plays at the top:
+  /// almost still. (The skier's trick runs on real time, so it plays at
+  /// full speed.)
+  static const double performSlowMotion = 0.05;
+
   /// Slowest the game gets at the top of the jump (1 = normal).
   static const double slowMotion = 0.3;
 
@@ -135,6 +154,35 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
 
   double _effectSpeed = 1;
   double _effectLeft = 0;
+
+  /// This jump is the bonus word's.
+  bool _bonusJump = false;
+
+  /// The bonus word has been started (there's only one a run).
+  bool _bonusDone = false;
+
+  /// The bonus word was right: the trick buttons come up near the top.
+  bool _choicePending = false;
+
+  /// The trick buttons are up, and how long they've been up (real
+  /// seconds).
+  bool _choosing = false;
+  double _choiceWait = 0;
+
+  /// The picked trick is playing at the top, and for how long (real
+  /// seconds).
+  bool _performing = false;
+  double _performWait = 0;
+
+  /// Whether the skier is hanging at the top doing the picked trick.
+  bool get performingTrick => _performing;
+
+  /// The bonus jump has taken off: the rest of the run is a victory lap,
+  /// with no more obstacles.
+  bool victoryLap = false;
+
+  /// Whether the player is picking a trick right now.
+  bool get choosingTrick => _choosing;
 
   /// After landing, a short speed boost (clean) or slow-down (wipeout).
   /// Null when there's no such effect.
@@ -261,11 +309,32 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
     stage = JumpStage.none;
     round = null;
     baseZ = null;
-    if (game.stats.courseComplete) {
-      game.finish.start();
+    final flow = game.wordFlow;
+    if (!game.stats.courseComplete) {
+      flow?.startJump();
+    } else if (flow != null && game.stats.perfectRun && !_bonusDone) {
+      _bonusDone = true;
+      _cheerPerfectRun();
+      flow.startBonus(flow.manager.bonusWord());
     } else {
-      game.wordFlow?.startJump();
+      game.finish.start();
     }
+  }
+
+  /// Every word right: a cheer before the bonus word.
+  void _cheerPerfectRun() {
+    final skier = game.skier;
+    game.wordFlow?.sounds.cheer();
+    game.reaction.flash(Mood.celebrating, seconds: 3);
+    game.world.add(
+      PopupText(
+        'PERFECT RUN!',
+        at: Offset(skier.x, skier.y - skier.size.y * 2.4),
+        color: Palette.yellow,
+        big: true,
+        bouncy: true,
+      ),
+    );
   }
 
   /// Approaching and climbing the ramp.
@@ -293,9 +362,18 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
     _lettersLanded = false;
     _correctionStarted = false;
     final correct = chosen?.isCorrect ?? false;
-    _superTrick = correct && game.stats.nextIsSuperTrick;
-    // The trick for the streak this answer will make (if it's right).
-    _trick = correct
+    _bonusJump = game.wordFlow?.isBonus ?? false;
+    _choicePending = false;
+    _choosing = false;
+    _performing = false;
+    if (_bonusJump) {
+      victoryLap = true;
+      game.obstacles.clearAhead();
+    }
+    _superTrick = correct && (_bonusJump || game.stats.nextIsSuperTrick);
+    // The trick for the streak this answer will make (if it's right). On
+    // the bonus jump the player picks it instead, near the top.
+    _trick = correct && !_bonusJump
         ? Trick.forStreak(
             game.stats.streak + 1,
             _random,
@@ -327,8 +405,9 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
     final speedUp = ((game.normalSpeed - 1) / (GameSettings.topSpeed - 1))
         .clamp(0.0, 1.0);
     airTime =
-        GameSettings.airTimeSlow +
-        (GameSettings.airTimeFast - GameSettings.airTimeSlow) * speedUp;
+        (GameSettings.airTimeSlow +
+            (GameSettings.airTimeFast - GameSettings.airTimeSlow) * speedUp) *
+        (_bonusJump ? bonusAirScale : 1);
     jumpFeet = (GameSettings.feetPerJumpUnit * game.currentSpeed * airTime)
         .round();
 
@@ -361,11 +440,36 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
 
   /// In the air: the arc, slow motion, the reveal and the camera pan.
   void _fly(double dt) {
+    // Picking a trick: hang in the air (nearly still) until one is
+    // picked, or pick one after a few seconds.
+    if (_choosing) {
+      timeScale = choiceSlowMotion;
+      _choiceWait += dt / choiceSlowMotion;
+      if (_choiceWait >= GameSettings.trickChoiceSeconds) {
+        final choices = game.trickChoices.value ?? bonusChoices;
+        pickTrick(choices[_random.nextInt(choices.length)]);
+      }
+      return;
+    }
+    // The picked trick: hang a little longer, so it has time to show.
+    if (_performing) {
+      timeScale = performSlowMotion;
+      _performWait += dt / performSlowMotion;
+      if (_performWait >= GameSettings.trickHangSeconds) _performing = false;
+      return;
+    }
+
     _airTime += dt;
     final u = (_airTime / airTime).clamp(0.0, 1.0);
 
     // Height: from the lip, up and over, down to the snow.
-    final lift = airLift * (_superTrick ? superLift : 1);
+    final lift =
+        airLift *
+        (_bonusJump
+            ? bonusLift
+            : _superTrick
+            ? superLift
+            : 1);
     game.skier.airHeight =
         JumpSize.lipHeight * (1 - u) + 4 * lift * u * (1 - u);
 
@@ -388,6 +492,16 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
     // The letters reach the gap: right or wrong?
     if (!_lettersLanded && _airTime >= letterFlight) _lettersArrive();
 
+    // The bonus word was right: near the top, up come the trick buttons.
+    if (_choicePending && u >= choiceAt) {
+      _choicePending = false;
+      _choosing = true;
+      _choiceWait = 0;
+      timeScale = choiceSlowMotion;
+      game.trickChoices.value = bonusChoices;
+      return;
+    }
+
     if (u >= 1) _land();
   }
 
@@ -409,6 +523,49 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
       real += min(step, to - g) / _timeScaleAt(g / airTime);
     }
     return real;
+  }
+
+  /// The tricks to pick from on the bonus jump, for the character now.
+  List<Trick> get bonusChoices =>
+      Trick.bonusChoices(signature: AppSettings.character.tricks);
+
+  /// The player picked [trick] on the bonus jump: it fills the rest of
+  /// the time in the air.
+  void pickTrick(Trick trick) {
+    if (!_choosing) return;
+    _choosing = false;
+    _trick = trick;
+    game.trickChoices.value = null;
+    // It plays while hanging at the top, then all the way down.
+    _performing = true;
+    _performWait = 0;
+    timeScale = performSlowMotion;
+    final realLeft = _realSeconds(_airTime, airTime * 0.96);
+    game.skier.startTrick(
+      trick,
+      GameSettings.trickHangSeconds + max(0.1, realLeft),
+    );
+    game.stats.recordTrick(trick);
+    game.wordFlow?.sounds.swoosh();
+    // Fireworks, and the crowd goes wild, all the way to the finish.
+    game.world.add(Fireworks(random: _random));
+    // Its name, big, on the snow below the skier (where the buttons
+    // were), held up while the trick plays.
+    final skier = game.skier;
+    game.world.add(
+      PopupText(
+        trick.name,
+        at: Offset(
+          game.size.x / 2,
+          skier.y - skier.airHeight + skier.size.y * 0.45,
+        ),
+        color: Palette.yellow,
+        bouncy: true,
+        fontSize: 46,
+        realTime: true,
+        lifeSeconds: GameSettings.trickHangSeconds + 1.2,
+      ),
+    );
   }
 
   void _land() {
@@ -442,6 +599,17 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
       );
       _effectSpeed = boostSpeed;
       _effectLeft = boostTime;
+      // The bonus jump: confetti and a cheer, too.
+      if (_bonusJump) {
+        game.wordFlow?.sounds.cheer();
+        game.wordFlow?.shout(); // "What a jump!"
+        game.world.add(
+          Confetti(
+            bursts: [Offset(skier.x, skier.y - skier.size.y * 0.6)],
+            random: _random,
+          ),
+        );
+      }
       // Bonus snowflakes, bursting out of the skier and flying to the
       // counter.
       final bonus = _bonusOnLanding;
@@ -465,7 +633,8 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
       );
     } else {
       _hazardLanding(landingKind ?? LandingKind.moguls);
-      game.stats.recordWipeout();
+      // Missing the bonus word costs nothing: no life lost.
+      if (!_bonusJump) game.stats.recordWipeout();
       game.reaction.flash(Mood.dizzy, seconds: 3.5);
       _effectSpeed = recoverSpeed;
       _effectLeft = recoverTime;
@@ -515,7 +684,29 @@ class JumpDirector extends Component with HasGameReference<SkiGame> {
     game.wordFlow?.landLetters();
     final skier = game.skier;
     final trick = _trick;
-    if (!(chosen?.isCorrect ?? false) || trick == null) {
+    final correct = chosen?.isCorrect ?? false;
+    if (_bonusJump) game.stats.recordBonusWord(correct: correct);
+    if (correct && _bonusJump) {
+      // The bonus word! Points now, snowflakes on landing, and the trick
+      // buttons near the top of the jump.
+      _choicePending = true;
+      _bonusOnLanding = GameSettings.bonusWordSnowflakes;
+      game.reaction.flash(Mood.celebrating, seconds: 4);
+      game.world.add(
+        // Beside the skier, not over them, and gone on the clock (game
+        // time nearly stops for the trick), so it never hides the trick.
+        PopupText(
+          '+${game.stats.bonusPoints}',
+          at: Offset(
+            skier.x + (skier.x < game.size.x / 2 ? 1 : -1) * skier.size.x * 1.2,
+            skier.y - skier.airHeight - skier.size.y * 0.5,
+          ),
+          realTime: true,
+        ),
+      );
+      return;
+    }
+    if (!correct || trick == null) {
       // Wrong letters bonk off the word (see FlyingLetters).
       if (chosen != null) game.wordFlow?.sounds.bonk();
       skier.flail();

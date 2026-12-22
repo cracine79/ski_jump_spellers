@@ -17,6 +17,7 @@ import 'components/snowfall.dart';
 import 'components/word_sign.dart';
 import 'course_finish.dart';
 import 'jump_director.dart';
+import 'skier_moves.dart';
 import '../logic/jump_round.dart';
 import '../logic/reaction.dart';
 import '../logic/run_stats.dart';
@@ -75,6 +76,14 @@ class SkiGame extends FlameGame with DragCallbacks {
   late final CourseFinish finish;
   late final SnowflakeField snowflakes;
   late final ObstacleField obstacles;
+
+  /// On the bonus jump, the tricks to pick from while the skier hangs in
+  /// the air (the screen shows them as buttons); null the rest of the
+  /// time.
+  final ValueNotifier<List<Trick>?> trickChoices = ValueNotifier(null);
+
+  /// The player tapped one of [trickChoices].
+  void pickTrick(Trick trick) => jumps.pickTrick(trick);
 
   /// The gapped word above the skier (null when there's no word flow).
   WordSign? wordSign;

@@ -165,19 +165,27 @@ class _ResultsPanelState extends State<ResultsPanel>
     return Stack(
       fit: StackFit.expand,
       children: [
-        // A bright sky, with the sunset glow at the bottom.
-        const DecoratedBox(
+        // A bright sky, with the sunset glow at the bottom (a golden glow
+        // for a champion: the bonus word was right).
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                Palette.sky,
-                Palette.skyLight,
-                Palette.sunsetLilac,
-                Palette.sunsetPink,
-              ],
-              stops: [0, 0.45, 0.8, 1],
+              colors: widget.stats.bonusWordRight == true
+                  ? const [
+                      Palette.sky,
+                      Palette.skyLight,
+                      Color(0xFFFFE07A),
+                      Color(0xFFFFB020),
+                    ]
+                  : const [
+                      Palette.sky,
+                      Palette.skyLight,
+                      Palette.sunsetLilac,
+                      Palette.sunsetPink,
+                    ],
+              stops: const [0, 0.45, 0.8, 1],
             ),
           ),
         ),
@@ -283,6 +291,10 @@ class _ResultsPanelState extends State<ResultsPanel>
             color: Palette.ink,
           ),
         ),
+        if (stats.bonusWordRight != null) ...[
+          const SizedBox(height: 10),
+          _BonusRibbon(right: stats.bonusWordRight!),
+        ],
         if (totals?.highScorePlace != null) ...[
           const SizedBox(height: 12),
           _HighScoreRibbon(
@@ -300,8 +312,10 @@ class _ResultsPanelState extends State<ResultsPanel>
                 color: Palette.orange,
                 label: 'Score',
                 value: '${stats.totalScore}',
-                // Where it came from: spelling, then snowflakes.
-                note: '${stats.score} + ${stats.snowflakePoints} ❄',
+                // Where it came from: spelling, snowflakes, bonus word.
+                note:
+                    '${stats.score} + ${stats.snowflakePoints} ❄'
+                    '${stats.bonusPoints > 0 ? ' + ${stats.bonusPoints}' : ''}',
               ),
             ),
             const SizedBox(width: 10),
@@ -1283,4 +1297,45 @@ class _SunbeamPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SunbeamPainter old) => old.turn != turn;
+}
+
+/// After a perfect run: how the bonus word went. Cheerful either way.
+class _BonusRibbon extends StatelessWidget {
+  const _BonusRibbon({required this.right});
+
+  final bool right;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('bonusRibbon'),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      decoration: BoxDecoration(
+        color: right ? null : Palette.snowHighlight,
+        gradient: right
+            ? const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFE07A), Color(0xFFFFB020)],
+              )
+            : null,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: Palette.ink, width: 3),
+        boxShadow: right
+            ? const [BoxShadow(color: Palette.ink, offset: Offset(0, 4))]
+            : null,
+      ),
+      child: Text(
+        right
+            ? '🏆 CHAMPION! Perfect run + bonus word!'
+            : 'Perfect run! Bonus word next time!',
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w900,
+          color: Palette.ink,
+        ),
+      ),
+    );
+  }
 }

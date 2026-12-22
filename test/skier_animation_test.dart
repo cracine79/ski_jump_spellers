@@ -235,4 +235,64 @@ void main() {
     expect(changes, 4);
     expect(Mood.values.map((m) => m.portrait), [1, 2, 3, 4, 5]);
   });
+
+  test('the bonus jump offers 3 tricks, own super tricks first', () {
+    for (final c in characters) {
+      final choices = Trick.bonusChoices(signature: c.tricks);
+      expect(choices, hasLength(3), reason: c.name);
+      expect(choices.every((t) => t.isSuper), isTrue, reason: c.name);
+      expect(choices.map((t) => t.name).toSet(), hasLength(3), reason: c.name);
+      final own = c.tricks.where((t) => t.isSuper).first.trick;
+      // Their super trick, done twice.
+      expect(choices.first.name, 'DOUBLE ${own.name}', reason: c.name);
+      expect(choices.first.keys, hasLength(own.keys.length * 2));
+      // Each has a picture on the character's sheet.
+      final json = jsonDecode(
+        File('${c.artFolder}skier_sheet.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final frames = json['frames'] as Map<String, dynamic>;
+      for (final t in choices) {
+        expect(frames, contains(t.pictureFrame), reason: '${c.name} ${t.name}');
+      }
+    }
+    final yeti = characters.firstWhere((c) => c.id == 'yeti');
+    expect(Trick.bonusChoices(signature: yeti.tricks).map((t) => t.name), [
+      'DOUBLE YETI TORNADO!',
+      'FREEBIRD!',
+      'SNOWBALL RIDER!',
+    ]);
+    // Without bonus tricks: other super tricks, then a backflip and 720.
+    final noBonus = yeti.tricks.where((t) => !t.isBonus).toList();
+    expect(Trick.bonusChoices(signature: noBonus).map((t) => t.name), [
+      'DOUBLE YETI TORNADO!',
+      'DOUBLE BACKFLIP!',
+      'BACKFLIP!',
+    ]);
+  });
+
+  test('bonus tricks: picked on the bonus jump, never by the streak', () {
+    for (final c in characters) {
+      final bonus = [
+        for (final t in c.tricks)
+          if (t.isBonus) t.trick.name,
+      ];
+      expect(bonus, hasLength(2), reason: c.name);
+      final superTrick = c.tricks.firstWhere((t) => t.isSuper && !t.isBonus);
+      expect(Trick.bonusChoices(signature: c.tricks).map((t) => t.name), [
+        'DOUBLE ${superTrick.name}',
+        ...bonus,
+      ], reason: c.name);
+      final random = Random(3);
+      for (var i = 0; i < 300; i++) {
+        for (final streak in [1, 3, 6]) {
+          final t = Trick.forStreak(streak, random, signature: c.tricks);
+          expect(bonus, isNot(contains(t.name)), reason: c.name);
+        }
+      }
+    }
+    final ruby = characters.firstWhere((c) => c.id == 'ruby');
+    final unicorn = Trick.bonusChoices(signature: ruby.tricks)
+        .firstWhere((t) => t.name == 'UNICORN RUBY!');
+    expect(unicorn.pictureFrame, 'unicorn_roll_6');
+  });
 }

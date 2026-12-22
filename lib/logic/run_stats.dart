@@ -24,6 +24,7 @@ class RunStats extends ChangeNotifier {
     this.streakBonusStep = GameSettings.streakBonusStep,
     this.maxStreakBonus = GameSettings.maxStreakBonus,
     this.superTrickStreak = GameSettings.superTrickStreak,
+    this.bonusWordPoints = GameSettings.bonusWordPoints,
     this.startPace = GameSettings.startPace,
     this.minPace = GameSettings.minPace,
     this.maxPace = GameSettings.maxPace,
@@ -42,6 +43,7 @@ class RunStats extends ChangeNotifier {
   final int streakBonusStep;
   final int maxStreakBonus;
   final int superTrickStreak;
+  final int bonusWordPoints;
   final double startPace, minPace, maxPace;
   final double paceUpPerCorrect, paceDownPerWipeout;
 
@@ -63,7 +65,7 @@ class RunStats extends ChangeNotifier {
 
   /// The run's score, shown at the top and on the high score boards:
   /// spelling points plus snowflake points.
-  int get totalScore => _score + snowflakePoints;
+  int get totalScore => _score + snowflakePoints + bonusPoints;
 
   /// Snowflakes earned this run: picked up on the slope, plus bonuses
   /// for right jumps. This is the number that gets saved.
@@ -184,6 +186,26 @@ class RunStats extends ChangeNotifier {
 
   /// True once every word in the course has been answered.
   bool get courseComplete => _wordsTried >= courseLength;
+
+  /// Every word in the course answered, and every one right: the bonus
+  /// word comes next.
+  bool get perfectRun => courseComplete && _wordsRight >= courseLength;
+
+  bool? _bonusWordRight;
+
+  /// How the bonus word went: null if there wasn't one (yet).
+  bool? get bonusWordRight => _bonusWordRight;
+
+  /// Points for the bonus word (part of [totalScore], not of [score], so
+  /// the stars are the same with or without it).
+  int get bonusPoints => _bonusWordRight == true ? bonusWordPoints : 0;
+
+  /// The bonus word was answered. Lives, streak and the course aren't
+  /// touched: missing it costs nothing.
+  void recordBonusWord({required bool correct}) {
+    _bonusWordRight = correct;
+    notifyListeners();
+  }
 
   double _pace;
 

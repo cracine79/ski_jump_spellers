@@ -78,6 +78,8 @@ const List<SkiCharacter> characters = [
     tricks: [
       SignatureTrick('sky_sprint', 'SKY SPRINT!'),
       SignatureTrick.superTrick('super_zack', 'SUPER ZACK!', count: 4),
+      SignatureTrick.bonus('ski_juggler', 'SKI JUGGLER!'),
+      SignatureTrick.bonus('helicopter', 'HELICOPTER!'),
     ],
   ),
   SkiCharacter(
@@ -92,6 +94,8 @@ const List<SkiCharacter> characters = [
     tricks: [
       SignatureTrick('hair_flip', 'HAIR FLIP!'),
       SignatureTrick.superTrick('cartwheel', 'CARTWHEEL!'),
+      SignatureTrick.bonus('ribbon_twirl', 'RIBBON TWIRL!'),
+      SignatureTrick.bonus('unicorn_roll', 'UNICORN RUBY!', picture: 6),
     ],
   ),
   // The animals, unlocked with stars.
@@ -110,6 +114,8 @@ const List<SkiCharacter> characters = [
     tricks: [
       SignatureTrick('flap_flap', 'FLAP FLAP!'),
       SignatureTrick.superTrick('torpedo', 'TORPEDO!'),
+      SignatureTrick.bonus('jetpack_penny', 'JETPACK PENNY!'),
+      SignatureTrick.bonus('surfs_up', "SURF'S UP!"),
     ],
   ),
   SkiCharacter(
@@ -127,6 +133,8 @@ const List<SkiCharacter> characters = [
     tricks: [
       SignatureTrick('big_roar', 'BIG ROAR!'),
       SignatureTrick.superTrick('bear_roll', 'BEAR ROLL!'),
+      SignatureTrick.bonus('beach_bear', 'BEACH BEAR!'),
+      SignatureTrick.bonus('ballerina_benny', 'BALLERINA BENNY!'),
     ],
   ),
   SkiCharacter(
@@ -144,6 +152,8 @@ const List<SkiCharacter> characters = [
     tricks: [
       SignatureTrick('antler_grab', 'ANTLER GRAB!'),
       SignatureTrick.superTrick('whirlybird', 'WHIRLYBIRD!'),
+      SignatureTrick.bonus('magic_maple', 'MAGIC MAPLE!'),
+      SignatureTrick.bonus('antler_lights', 'ANTLER LIGHTS!'),
     ],
   ),
   SkiCharacter(
@@ -162,6 +172,8 @@ const List<SkiCharacter> characters = [
       SignatureTrick('fluff_puff', 'FLUFF PUFF!'),
       SignatureTrick.superTrick('yeti_tornado', 'YETI TORNADO!'),
       SignatureTrick.superTrick('backflip', 'DOUBLE BACKFLIP!', repeat: 2),
+      SignatureTrick.bonus('freebird', 'FREEBIRD!'),
+      SignatureTrick.bonus('snowball_surprise', 'SNOWBALL RIDER!'),
     ],
   ),
 ];

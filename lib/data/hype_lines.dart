@@ -32,3 +32,25 @@ const List<HypeLine> hypeLines = [
   HypeLine('RADICAL RAMP!', 'Radical ramp ahead! Spell {word}!'),
   HypeLine('GET READY TO FLY!', 'Get ready to fly! Spell {word}!'),
 ];
+
+/// Said before the bonus word, after a perfect run. The banner always says
+/// "BONUS WORD!" (see WordFlow.bonusBanner), so only the spoken line is
+/// used.
+const List<HypeLine> bonusHypeLines = [
+  HypeLine(
+    'BONUS WORD!',
+    'Perfect run! Time for the bonus jump! Spell {word}!',
+  ),
+  HypeLine(
+    'BONUS WORD!',
+    'You did it, a perfect run! Now for the big one! Spell {word}!',
+  ),
+  HypeLine('BONUS WORD!', 'Perfect run! The crowd wants more! Spell {word}!'),
+];
+
+/// Shouted when the skier lands the big bonus jump.
+const List<String> bonusShouts = [
+  'What a jump!',
+  'Incredible!',
+  'That was amazing!',
+];

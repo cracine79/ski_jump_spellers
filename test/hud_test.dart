@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_jump_spellers/logic/run_stats.dart';
+import 'package:ski_jump_spellers/game/skier_moves.dart';
 import 'package:ski_jump_spellers/screens/widgets/hud.dart';
+import 'package:ski_jump_spellers/screens/widgets/jump_overlays.dart';
 
 void main() {
   testWidgets('lives, score and streak follow the run', (tester) async {
@@ -76,5 +78,40 @@ void main() {
     await tester.pumpAndSettle();
     // Three times as far from the start as after one word.
     expect(headX() - start, closeTo((quarter - start) * 4, 1));
+  });
+
+  testWidgets('the trick picker: a button for each trick, tapping picks it', (
+    tester,
+  ) async {
+    final choices = ValueNotifier<List<Trick>?>(null);
+    addTearDown(choices.dispose);
+    Trick? picked;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TrickPicker(choices: choices, onPick: (t) => picked = t),
+        ),
+      ),
+    );
+    expect(find.text('PICK A TRICK!'), findsNothing); // Hidden till needed.
+
+    choices.value = Trick.bonusChoices();
+    await tester.pumpAndSettle();
+    expect(find.text('PICK A TRICK!'), findsWidgets);
+    expect(find.text('BACKFLIP'), findsWidgets);
+    await tester.tap(find.text('720').first);
+    expect(picked?.name, '720!');
+
+    choices.value = null;
+    await tester.pumpAndSettle();
+    expect(find.text('PICK A TRICK!'), findsNothing);
+  });
+
+  test('trick names on the buttons: a word a line, two lines at most', () {
+    expect(nameLines('BALLERINA BENNY!'), ['BALLERINA', 'BENNY']);
+    expect(nameLines("SURF'S UP!"), ["SURF'S", 'UP']);
+    expect(nameLines('720!'), ['720']);
+    expect(nameLines('DOUBLE SUPER ZACK!'), ['DOUBLE', 'SUPER ZACK']);
+    expect(nameLines('DOUBLE YETI TORNADO!'), ['DOUBLE', 'YETI TORNADO']);
   });
 }

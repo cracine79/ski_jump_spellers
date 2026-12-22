@@ -77,19 +77,24 @@ PROMPTS = {
     "word": "Say the following word once, at a natural speed, as one smooth "
     "word. Say it clearly and with strong emphasis, like a teacher giving a "
     "spelling word.",
+    "shout": "Read the following line aloud, only once. Shout it with huge "
+    "excitement, like a cheerful sports announcer when a kid lands an amazing "
+    "jump.",
     "line": "Read the following sentence aloud in a warm, friendly, clear voice, "
     "at a calm pace for a 7-year-old. Give the word \"{word}\" a little extra "
     "stress.",
 }
 
 # Loudness (LUFS): words are louder than everything else.
-LOUDNESS = {"hype": -18, "word": -14, "line": -18}
+LOUDNESS = {"hype": -18, "shout": -16, "word": -14, "line": -18}
 
 # The longest a clip should be once trimmed, in seconds. Longer usually
 # means the voice added words or read the instructions: record it again.
 def too_long(kind: str, text: str, seconds: float) -> bool:
     if kind == "word":
         return seconds > 2.5
+    if kind == "shout":  # Short lines: said twice, they're much longer.
+        return seconds > 0.8 + len(text) * 0.09
     return seconds > 2.5 + len(text) * 0.11
 
 
@@ -130,6 +135,11 @@ def clips_for(data: dict) -> list[dict]:
         clips.append({
             "kind": "hype", "key": template, "text": said, "word": None,
             "file": f"h_{slug(said)}_{short_hash('hype', said)}.m4a",
+        })
+    for said in data.get("shouts", []):
+        clips.append({
+            "kind": "shout", "key": said, "text": said, "word": None,
+            "file": f"x_{slug(said)}_{short_hash('shout', said)}.m4a",
         })
     for w in data["words"]:
         word = w["word"]
@@ -317,8 +327,8 @@ def make_clip(recorder: Recorder, voice: str, clip: dict, folder: Path) -> tuple
                 "-c:a", "aac", "-b:a", "48k", "-ac", "1", str(out),
                 data=pcm,
             )
-            if clip["kind"] == "word":
-                first_utterance(out)
+            if clip["kind"] in ("word", "shout"):
+                first_utterance(out)  # Said twice? Keep the first.
             length = seconds(out)
             if best is None or length < best[0]:
                 best = (length, out.read_bytes())
@@ -342,7 +352,7 @@ def build(voices: list[str], route: str, rpm: int | None, workers: int,
         flagged = set(old.get("check", []))
 
         def wanted(c: dict) -> bool:
-            return not only or c["kind"] == "hype" or c["word"] in only
+            return not only or c["kind"] in ("hype", "shout") or c["word"] in only
 
         def needed(c: dict) -> bool:
             return wanted(c) and (c["word"] in redo or not (folder / c["file"]).exists())
@@ -372,7 +382,8 @@ def write_manifest(folder: Path, clips: list[dict], flagged: set[str]) -> None:
     manifest = {
         "hype": {c["key"]: c["file"] for c in clips if c["kind"] == "hype" and c["file"] in have},
         "words": {c["key"]: c["file"] for c in clips if c["kind"] == "word" and c["file"] in have},
-        "lines": {c["key"]: c["file"] for c in clips if c["kind"] == "line" and c["file"] in have},
+        # Sentences and shouts: whole lines, looked up by what's said.
+        "lines": {c["key"]: c["file"] for c in clips if c["kind"] in ("line", "shout") and c["file"] in have},
         "check": sorted(flagged & have),
     }
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n")
@@ -430,7 +441,7 @@ def review_page(voices: list[str]) -> Path:
     head = "".join(f"<th>{v.capitalize()}: word</th><th>{v.capitalize()}: sentence</th>" for v in voices)
     rows = [
         f'<tr><th>{html.escape(c["text"])}</th>' + "".join(cell(v, c) + "<td></td>" for v in voices) + "</tr>"
-        for c in clips if c["kind"] == "hype"
+        for c in clips if c["kind"] in ("hype", "shout")
     ]
     for word, kinds in by_word.items():
         rows.append(

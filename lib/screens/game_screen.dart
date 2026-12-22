@@ -299,50 +299,59 @@ class _GameScreenState extends State<GameScreen> {
                   top: 0,
                   left: 0,
                   right: 0,
-                  child: LayoutReporter(
-                    onRect: (rect) => _game.hudBottom = rect.bottom,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      LayoutReporter(
+                        onRect: (rect) => _game.hudBottom = rect.bottom,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              _backButton(context),
-                              const SizedBox(width: 8),
-                              // A little smaller on narrow phones.
-                              Speedometer(
-                                mph: _game.speedMph,
-                                size: MediaQuery.sizeOf(context).width < 360
-                                    ? 42
-                                    : 50,
-                              ),
-                              const SizedBox(width: 8),
-                              // Shrinks to fit if the numbers get long.
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: ScorePill(
-                                      stats: _stats,
-                                      onSnowflakeSpot: (rect) =>
-                                          _game.snowflakeTarget = rect.center,
+                              Row(
+                                children: [
+                                  _backButton(context),
+                                  const SizedBox(width: 8),
+                                  // A little smaller on narrow phones.
+                                  Speedometer(
+                                    mph: _game.speedMph,
+                                    size: MediaQuery.sizeOf(context).width < 360
+                                        ? 42
+                                        : 50,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  // Shrinks to fit if the numbers get long.
+                                  Expanded(
+                                    child: Align(
+                                      alignment: Alignment.centerRight,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: ScorePill(
+                                          stats: _stats,
+                                          onSnowflakeSpot: (rect) =>
+                                              _game.snowflakeTarget =
+                                                  rect.center,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              CourseProgressBar(
+                                stats: _stats,
+                                maxWidth: 520,
+                                headSize: 32,
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          CourseProgressBar(
-                            stats: _stats,
-                            maxWidth: 520,
-                            headSize: 32,
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
+                      // The bonus word, once right, just under the counters
+                      // (outside the reported area, so nothing else moves).
+                      BonusWordBanner(flow: _flow),
+                    ],
                   ),
                 ),
                 // Bottom left: the skier's reacting face, with the streak
@@ -375,6 +384,15 @@ class _GameScreenState extends State<GameScreen> {
                   right: 16,
                   bottom: 16,
                   child: ReplayButton(flow: _flow),
+                ),
+                // The bonus jump: pick a trick. Below the skier, who hangs
+                // high in the air, on the empty snow.
+                Align(
+                  alignment: const Alignment(0, 0.42),
+                  child: TrickPicker(
+                    choices: _game.trickChoices,
+                    onPick: _game.pickTrick,
+                  ),
                 ),
               ],
             ),

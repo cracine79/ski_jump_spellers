@@ -214,6 +214,25 @@ abstract final class GameSettings {
   /// (a backflip or a 720). 3 or more in a row gets a 360.
   static const int superTrickStreak = 5;
 
+  // ── Bonus word ───────────────────────────────────────────────
+  // Every word in the course right: one more, harder word. Spelled
+  // right, it's a giant jump where the player picks the trick.
+
+  /// Extra points for spelling the bonus word right (on top of the
+  /// course's points: they don't change the stars).
+  static const int bonusWordPoints = 300;
+
+  /// Extra snowflakes for spelling the bonus word right.
+  static const int bonusWordSnowflakes = 25;
+
+  /// Seconds to pick a trick on the bonus jump, before one is picked for
+  /// the player.
+  static const double trickChoiceSeconds = 5;
+
+  /// Real seconds the skier hangs in the air doing the picked bonus
+  /// trick, before coming down (the trick also fills the way down).
+  static const double trickHangSeconds = 1.6;
+
   // ── Floating letters ─────────────────────────────────────────
 
   /// How far down the screen (0 = top, 1 = bottom) the floating letters

@@ -63,6 +63,15 @@ class FakeSounds implements SoundEffects {
   @override
   Future<void> preload() async {}
 
+  int fireworks = 0;
+  int fanfares = 0;
+
+  @override
+  Future<void> firework() async => fireworks++;
+
+  @override
+  Future<void> finishFanfare() async => fanfares++;
+
   @override
   Future<void> whoosh() async => whooshes++;
 

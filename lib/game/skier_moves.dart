@@ -140,7 +140,12 @@ class Trick {
     this.keys, {
     this.isSuper = false,
     this.signature = false,
+    this.picture,
   });
+
+  /// The frame for its button in the bonus trick picker, if not the
+  /// usual one (see [pictureFrame]).
+  final String? picture;
 
   /// Shown on screen in big letters, e.g. "360 TAIL GRAB!".
   final String name;
@@ -184,6 +189,54 @@ class Trick {
     for (var i = 1; i <= 8; i++) ('spin360_$i', share),
   ];
 
+  /// A backflip, a super trick every character can do.
+  static final backflip = Trick('BACKFLIP!', [
+    for (var i = 1; i <= 8; i++) ('backflip_$i', 1.0),
+  ], isSuper: true);
+
+  /// Two spins, a super trick every character can do.
+  static final spin720 = Trick('720!', [..._spin(), ..._spin()], isSuper: true);
+
+  /// The tricks to choose from on the bonus jump: the character's own
+  /// super tricks first, then the backflip and the 720, three in all.
+  /// The three tricks to pick from on the bonus jump: the character's
+  /// super trick done twice ("DOUBLE CARTWHEEL!"), then their two bonus
+  /// tricks (only ever done here).
+  /// Without bonus tricks, their other super tricks, then a backflip and
+  /// a 720, fill the rest.
+  static List<Trick> bonusChoices({List<SignatureTrick> signature = const []}) {
+    final supers = [
+      for (final s in signature)
+        if (s.isSuper && !s.isBonus) s.trick,
+    ];
+    return [
+      ...supers.take(1).map((t) => t.doubled),
+      for (final s in signature)
+        if (s.isBonus) s.trick,
+      ...supers.skip(1),
+      backflip,
+      spin720,
+    ].take(3).toList();
+  }
+
+  /// The trick done twice in a row: "DOUBLE CARTWHEEL!".
+  Trick get doubled => Trick(
+    'DOUBLE ${name.replaceFirst(RegExp(r'^DOUBLE '), '')}',
+    [...keys, ...keys],
+    isSuper: isSuper,
+    signature: signature,
+    picture: pictureFrame,
+  );
+
+  /// The frame that shows the trick best, for a button: the held pose of
+  /// a grab, the middle of a flip. (The 720 is all spin frames: one
+  /// three-quarters round.)
+  String get pictureFrame =>
+      picture ??
+      (keys.every((k) => k.$1.startsWith('spin360_'))
+          ? 'spin360_3'
+          : keys[keys.length ~/ 2].$1);
+
   /// How often a character's own trick is picked over the shared ones.
   static const signatureChance = 0.4;
 
@@ -199,20 +252,17 @@ class Trick {
   }) {
     T pick<T>(List<T> list) => list[random.nextInt(list.length)];
     final grab = pick(grabs.keys.toList());
-    final own = signature.where((s) => s.isSuper == (streak >= 5)).toList();
+    // (Bonus tricks are only for the bonus jump.)
+    final own = signature
+        .where((s) => !s.isBonus && s.isSuper == (streak >= 5))
+        .toList();
     if (streak <= 2 || streak >= 5) {
       if (own.isNotEmpty && random.nextDouble() < signatureChance) {
         return pick(own).trick;
       }
     }
 
-    if (streak >= 5) {
-      return random.nextBool()
-          ? Trick('BACKFLIP!', [
-              for (var i = 1; i <= 8; i++) ('backflip_$i', 1.0),
-            ], isSuper: true)
-          : Trick('720!', [..._spin(), ..._spin()], isSuper: true);
-    }
+    if (streak >= 5) return random.nextBool() ? backflip : spin720;
     if (streak >= 3) {
       return random.nextBool()
           ? Trick('360!', _spin())
@@ -233,7 +283,9 @@ class SignatureTrick {
   const SignatureTrick(this.frames, this.name)
     : count = 4,
       isSuper = false,
-      repeat = 1;
+      isBonus = false,
+      repeat = 1,
+      picture = null;
 
   /// A super trick (streaks of 5+). 4 frames are held like a grab; more
   /// are played evenly, like a spin. [repeat] plays them more than once
@@ -243,7 +295,18 @@ class SignatureTrick {
     this.name, {
     this.count = 8,
     this.repeat = 1,
-  }) : isSuper = true;
+  }) : isSuper = true,
+       isBonus = false,
+       picture = null;
+
+  /// A bonus trick: only on the bonus jump, after a perfect run, picked
+  /// by the player. 8 frames, played evenly. [picture] is the frame
+  /// (1–8) for its button, if not the middle one.
+  const SignatureTrick.bonus(this.frames, this.name, {this.picture})
+    : count = 8,
+      repeat = 1,
+      isSuper = true,
+      isBonus = true;
 
   /// The animation's name on the sheet, e.g. "sky_sprint".
   final String frames;
@@ -252,7 +315,12 @@ class SignatureTrick {
   final String name;
   final int count;
   final bool isSuper;
+  final bool isBonus;
   final int repeat;
+  final int? picture;
+
+  /// How long each of a bonus trick's 8 frames is shown, compared.
+  static const _bonusShares = [0.6, 0.8, 1.3, 1.5, 1.5, 1.3, 0.8, 0.6];
 
   /// Every frame name, in order.
   List<String> get frameNames => [
@@ -265,10 +333,14 @@ class SignatureTrick {
       for (var r = 0; r < repeat; r++)
         if (count == 4)
           ...Trick._grab(frames)
+        else if (isBonus)
+          // Quick in and out; the middle (the show) lingers.
+          for (final (i, f) in frameNames.indexed) (f, _bonusShares[i])
         else
           for (final f in frameNames) (f, 1.0),
     ],
     isSuper: isSuper,
     signature: true,
+    picture: picture == null ? null : '${frames}_$picture',
   );
 }

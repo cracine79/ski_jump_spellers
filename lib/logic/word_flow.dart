@@ -79,6 +79,8 @@ class WordFlow extends ChangeNotifier {
     List<SpellingWord>? words,
     WordManager? manager,
     this.lines = hypeLines,
+    this.bonusLines = bonusHypeLines,
+    this.shouts = bonusShouts,
     Random? random,
     this.bannerLead = const Duration(milliseconds: 700),
     this.pauseBeforeSentence = const Duration(milliseconds: 250),
@@ -97,6 +99,10 @@ class WordFlow extends ChangeNotifier {
   final Speaker speaker;
   final SoundEffects sounds;
   final List<HypeLine> lines;
+
+  /// Said before the bonus word, and shouted when its jump is landed.
+  final List<HypeLine> bonusLines;
+  final List<String> shouts;
   final Random _random;
 
   /// Chooses the words and records every answer.
@@ -162,17 +168,33 @@ class WordFlow extends ChangeNotifier {
   /// Starts the next word: ANNOUNCE, then SHOW GAP once the sentence has
   /// been said. Only from [JumpPhase.idle]: if the last word hasn't
   /// finished clearing yet, this does nothing.
-  Future<void> startJump() async {
+  Future<void> startJump() => _start();
+
+  /// Text on the banner for the bonus word.
+  static const bonusBanner = 'BONUS WORD!';
+
+  bool _bonus = false;
+
+  /// Whether the word now is the bonus word after a perfect run.
+  bool get isBonus => _bonus;
+
+  /// After a perfect run: one more word, [word], with its own banner. Its
+  /// answer isn't added to the word's history (it's just for fun). Only
+  /// from [JumpPhase.idle], like [startJump].
+  Future<void> startBonus(SpellingWord word) => _start(bonus: word);
+
+  Future<void> _start({SpellingWord? bonus}) async {
     if (_phase != JumpPhase.idle) return;
     final run = ++_run;
     _jumpCount++;
 
     // Load the new word only now, after the last one has fully cleared.
     // Start from a clean slate: an empty gap, nothing guessed.
-    final word = manager.next();
-    final line = pickLine(word.word);
+    final word = bonus ?? manager.next();
+    final line = pickLine(word.word, bonus: bonus != null);
+    _bonus = bonus != null;
     _word = word;
-    _banner = line.banner;
+    _banner = bonus != null ? bonusBanner : line.banner;
     _answer = Answer.none;
     _guess = null;
     _set(JumpPhase.announcing);
@@ -205,7 +227,7 @@ class WordFlow extends ChangeNotifier {
     _voiceAfterShown = pauseBeforeSentence + length;
     _answer = Answer.none;
     _guess = null;
-    manager.wordShown(); // Start timing the answer.
+    if (!_bonus) manager.wordShown(); // Start timing the answer.
     _set(JumpPhase.showingWord);
 
     // 2nd time: inside the sentence (or on its own, for a word from a
@@ -231,7 +253,8 @@ class WordFlow extends ChangeNotifier {
 
   /// A random hype line that doesn't already contain [word], so the word
   /// is only said once in it.
-  HypeLine pickLine(String word) {
+  HypeLine pickLine(String word, {bool bonus = false}) {
+    final lines = bonus && bonusLines.isNotEmpty ? bonusLines : this.lines;
     final usable = lines.where((l) => !l.alreadySays(word)).toList();
     final pool = usable.isEmpty ? lines : usable;
     return pool[_random.nextInt(pool.length)];
@@ -263,7 +286,7 @@ class WordFlow extends ChangeNotifier {
   void chooseLetters(String? letters) {
     if (_phase != JumpPhase.showingWord) return;
     stop(); // Cut off a replay, if one is playing.
-    manager.recordAnswer(_word!, letters);
+    if (!_bonus) manager.recordAnswer(_word!, letters);
     _guess = letters;
     _answer = Answer.flying;
     _set(JumpPhase.answered);
@@ -358,6 +381,17 @@ class WordFlow extends ChangeNotifier {
   void stop() {
     _run++;
     unawaited(speaker.stop());
+  }
+
+  /// Shouts a random cheer ("What a jump!") when the bonus jump is landed.
+  /// Called just after [holdCorrect], which it must not cancel: so it
+  /// leaves [_run] alone, and waits a moment for the hold's own
+  /// speaker.stop() to go through first.
+  Future<void> shout() async {
+    if (shouts.isEmpty) return;
+    final line = shouts[_random.nextInt(shouts.length)];
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    await speaker.speak(line);
   }
 
   void _set(JumpPhase phase) {

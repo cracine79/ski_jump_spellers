@@ -62,18 +62,28 @@ class FinishStripe extends Component with HasGameReference<SkiGame> {
 /// It's drawn in world pixels around the middle of the run at the arch's
 /// foot, then scaled by 1 / depth, like everything else on the slope.
 class FinishArch extends Component with HasGameReference<SkiGame> {
-  FinishArch({required this.worldZ, Random? random})
+  FinishArch({required this.worldZ, this.champion = false, Random? random})
     : _random = random ?? Random(),
       super(priority: 9);
 
   final double worldZ;
+
+  /// After the bonus jump: a gold banner saying CHAMPION!, twinkling
+  /// stars, and a bigger, wilder crowd.
+  final bool champion;
   final Random _random;
+
+  /// The banner's words.
+  String get title => champion ? 'CHAMPION!' : 'FINISH';
 
   /// Heights in world pixels (as seen at the skier).
   static const double postHeight = 190, bannerTop = 205, bannerBottom = 148;
 
   final List<_Spectator> _crowd = [];
   TextPainter? _textFill, _textOutline;
+
+  int get _crowdPerSide => champion ? 9 : 6;
+  double get _spacing => champion ? 18 : 25;
 
   /// How far ahead the arch is (1 = at the skier's feet).
   double get depth => worldZ - game.traveled;
@@ -93,11 +103,11 @@ class FinishArch extends Component with HasGameReference<SkiGame> {
       Palette.red,
     ];
     for (final side in [-1, 1]) {
-      for (var i = 0; i < 6; i++) {
+      for (var i = 0; i < _crowdPerSide; i++) {
         _crowd.add(
           _Spectator(
             side: side,
-            out: 36 + i * 25 + _random.nextDouble() * 8,
+            out: 36 + i * _spacing + _random.nextDouble() * 8,
             height: 0.85 + _random.nextDouble() * 0.35,
             body: colors[_random.nextInt(colors.length)],
             hat: colors[_random.nextInt(colors.length)],
@@ -181,7 +191,10 @@ class FinishArch extends Component with HasGameReference<SkiGame> {
       Rect.fromLTRB(-half, -bannerTop, half, -bannerBottom),
       const Radius.circular(14),
     );
-    canvas.drawRRect(banner, GameStyle.fill(Palette.red));
+    canvas.drawRRect(
+      banner,
+      GameStyle.fill(champion ? Palette.yellow : Palette.red),
+    );
 
     // A checkered strip along the bottom edge.
     canvas.save();
@@ -216,9 +229,36 @@ class FinishArch extends Component with HasGameReference<SkiGame> {
     _textFill!.paint(canvas, offset);
     canvas.restore();
 
-    // A yellow star at each end.
+    // A star at each end (red on the gold banner).
     for (final side in [-1, 1]) {
       _paintStar(canvas, scale, Offset(side * (half - 22), middle));
+    }
+    if (champion) _paintTwinkles(canvas, scale, half);
+  }
+
+  /// Little white sparkles twinkling around the champion's banner.
+  void _paintTwinkles(Canvas canvas, double scale, double half) {
+    final t = game.time;
+    for (var i = 0; i < 10; i++) {
+      final along = (i * 0.618) % 1;
+      final x = -half + along * half * 2;
+      final y = i.isEven ? -bannerTop - 10.0 : -bannerBottom + 8.0;
+      final glint = max(0.0, sin(t * 6 + i * 1.7));
+      if (glint < 0.05) continue;
+      final r = 7 * glint;
+      final paint = Paint()
+        ..color = Palette.snowHighlight
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(Offset(x - r, y), Offset(x + r, y), paint);
+      canvas.drawLine(Offset(x, y - r), Offset(x, y + r), paint);
+      GameStyle.circle(
+        canvas,
+        Offset(x, y),
+        2.4 * glint,
+        Palette.yellow,
+        scale: scale,
+      );
     }
   }
 
@@ -231,7 +271,7 @@ class FinishArch extends Component with HasGameReference<SkiGame> {
     GameStyle.shape(
       canvas,
       GameStyle.roundedPolygon(points, 1.5),
-      Palette.yellow,
+      champion ? Palette.red : Palette.yellow,
       scale: scale,
     );
   }
@@ -241,7 +281,7 @@ class FinishArch extends Component with HasGameReference<SkiGame> {
     for (final person in _crowd.where((p) => p.side == side)) {
       _paintSpectator(canvas, scale, person);
     }
-    final from = postX + 22, to = postX + 36 + 6 * 25 + 6;
+    final from = postX + 22, to = postX + 36 + _crowdPerSide * _spacing + 6;
     for (var x = from; x <= to; x += 30) {
       GameStyle.roundRect(
         canvas,
@@ -267,8 +307,10 @@ class FinishArch extends Component with HasGameReference<SkiGame> {
 
   void _paintSpectator(Canvas canvas, double scale, _Spectator p) {
     final t = game.time;
-    // Everyone hops and waves, each to their own beat.
-    final hop = (sin(t * 7 + p.phase)).abs() * 6;
+    // Everyone hops and waves, each to their own beat (wildly, for a
+    // champion).
+    final hop =
+        (sin(t * (champion ? 10 : 7) + p.phase)).abs() * (champion ? 11 : 6);
     final x = p.side * (postX + p.out);
     final h = p.height;
     final feet = -14.0 - hop;
@@ -277,7 +319,7 @@ class FinishArch extends Component with HasGameReference<SkiGame> {
     canvas.translate(x, feet);
     canvas.scale(h);
     // Arms up, waving side to side.
-    final wave = sin(t * 9 + p.phase) * 0.35;
+    final wave = sin(t * (champion ? 13 : 9) + p.phase) * 0.35;
     for (final arm in [-1, 1]) {
       final shoulder = Offset(arm * 7.0, -24);
       final hand =
@@ -331,12 +373,16 @@ class FinishArch extends Component with HasGameReference<SkiGame> {
     const size = 40.0;
     return TextPainter(
       text: TextSpan(
-        text: 'FINISH',
+        text: title,
         style: TextStyle(
           fontSize: size,
           fontWeight: FontWeight.w900,
           letterSpacing: 2,
-          color: outline ? null : Palette.yellow,
+          color: outline
+              ? null
+              : champion
+              ? Palette.snowHighlight
+              : Palette.yellow,
           foreground: outline
               ? (Paint()
                   ..style = PaintingStyle.stroke

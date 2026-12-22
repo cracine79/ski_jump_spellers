@@ -66,6 +66,10 @@ class ObstacleField extends Component with HasGameReference<SkiGame> {
   void addForTest(ObstacleKind kind, {required int lane, required double z}) =>
       _obstacles.add(_Obstacle(ObstacleSpot(lane: lane, z: z, kind: kind)));
 
+  /// Takes away every obstacle still ahead (the victory lap after the
+  /// bonus jump is clear).
+  void clearAhead() => _obstacles.removeWhere((o) => !o.judged);
+
   /// Speed after a hit, compared with normal: below 1 for a moment, easing
   /// back up.
   double get speedFactor =>
@@ -95,7 +99,7 @@ class ObstacleField extends Component with HasGameReference<SkiGame> {
     }
     _followJumps();
 
-    if (!game.finish.started && !game.stats.ended) {
+    if (!game.finish.started && !game.stats.ended && !game.jumps.victoryLap) {
       final spots = planner.planUntil(
         game.traveled + game.farDepth + 0.3,
         density: _density,

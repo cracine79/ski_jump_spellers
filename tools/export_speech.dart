@@ -6,7 +6,7 @@
 // ignore_for_file: avoid_print
 //
 // Prints {"words": [{"word": ..., "sentence": ...}], "hype": [...],
-// "sample": {...}}.
+// "shouts": [...], "sample": {...}}.
 import 'dart:convert';
 
 import 'package:ski_jump_spellers/data/hype_lines.dart';
@@ -19,7 +19,11 @@ void main() {
         for (final w in sampleWords) {'word': w.word, 'sentence': w.sentence},
       ],
       // Each hype line is recorded up to "{word}": the word is its own clip.
-      'hype': [for (final l in hypeLines) l.spoken],
+      'hype': [
+        for (final l in [...hypeLines, ...bonusHypeLines]) l.spoken,
+      ],
+      // Whole lines, said excitedly (the bonus jump landing).
+      'shouts': bonusShouts,
     }),
   );
 }

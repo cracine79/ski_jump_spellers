@@ -116,4 +116,35 @@ void main() {
     expect(stats.slopeSnowflakesKept, 6);
     expect(stats.totalScore, stats.score + 12);
   });
+
+  test(
+    'a perfect run, and the bonus word adds to the score, not the stars',
+    () {
+      final stats = RunStats(courseLength: 2, bonusWordPoints: 300);
+      stats.recordCorrect();
+      expect(stats.perfectRun, isFalse); // Not finished yet.
+      stats.recordCorrect();
+      expect(stats.perfectRun, isTrue);
+      final score = stats.score, total = stats.totalScore;
+      expect(stats.bonusWordRight, isNull);
+      stats.recordBonusWord(correct: true);
+      expect(stats.bonusWordRight, isTrue);
+      expect(stats.score, score);
+      expect(stats.totalScore, total + 300);
+      expect(stats.wordsTried, 2);
+      expect(stats.streak, 2);
+
+      final missed = RunStats(courseLength: 1, startingLives: 3)
+        ..recordCorrect()
+        ..recordBonusWord(correct: false);
+      expect(missed.bonusPoints, 0);
+      expect(missed.lives, 3);
+
+      final mistake = RunStats(courseLength: 2)
+        ..recordWipeout()
+        ..recordCorrect();
+      expect(mistake.courseComplete, isTrue);
+      expect(mistake.perfectRun, isFalse);
+    },
+  );
 }

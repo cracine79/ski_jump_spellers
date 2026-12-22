@@ -57,6 +57,9 @@ class CourseFinish extends Component with HasGameReference<SkiGame> {
 
   bool get started => stage != FinishStage.notStarted;
 
+  /// The bonus word was right: a gold CHAMPION! arch and a fanfare.
+  bool get champion => game.stats.bonusWordRight == true;
+
   /// True once the skier has gone through the arch.
   bool get crossed =>
       stage == FinishStage.celebrating || stage == FinishStage.done;
@@ -99,7 +102,7 @@ class CourseFinish extends Component with HasGameReference<SkiGame> {
         game.pixelsToDepth(groupSpread + clearBefore);
     finishZ = z;
     game.sceneryLayer.add(FinishStripe(worldZ: z));
-    game.world.add(FinishArch(worldZ: z, random: _random));
+    game.world.add(FinishArch(worldZ: z, champion: champion, random: _random));
   }
 
   @override
@@ -128,6 +131,7 @@ class CourseFinish extends Component with HasGameReference<SkiGame> {
     game.reaction.hold(Mood.celebrating);
     final sounds = game.wordFlow?.sounds;
     if (sounds != null) unawaited(sounds.cheer());
+    if (sounds != null && champion) unawaited(sounds.finishFanfare());
 
     // Confetti bursts from the top of each post.
     final postX = game.pisteHalfWidth + 18;
@@ -138,6 +142,8 @@ class CourseFinish extends Component with HasGameReference<SkiGame> {
           Offset(game.screenX(-postX, 1), top),
           Offset(game.screenX(postX, 1), top),
         ],
+        perBurst: champion ? 90 : 60,
+        showerTime: champion ? 3.2 : 2.2,
         random: _random,
       ),
     );

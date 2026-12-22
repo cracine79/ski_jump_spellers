@@ -185,11 +185,31 @@ void main() {
         ..recordTrick(Trick.forStreak(1, Random(1)))
         ..recordTrick(const Trick('360 TAIL GRAB!', []))
         ..recordTrick(const Trick('360!', []))
-        ..recordTrick(who('yeti').tricks.last.trick); // Double backflip.
+        ..recordTrick(
+          who('yeti').tricks
+              .firstWhere((t) => t.name == 'DOUBLE BACKFLIP!')
+              .trick,
+        );
       expect(stats.tricksLanded, contains('360'));
       expect(stats.tricksLanded, contains('DOUBLE BACKFLIP'));
       expect(stats.tricksLanded.where((t) => t.startsWith('360')), ['360']);
       expect(stats.superTricks, 1);
+    });
+
+    test('bonus tricks count towards no trick badge', () {
+      final maple = who('moose');
+      final bonus = {
+        for (final t in maple.tricks)
+          if (t.isBonus) TrickBook.keyOf(t.trick),
+      };
+      expect(bonus, hasLength(2));
+      expect(TrickBook.allFor(maple), isNot(contains(anyOf(bonus.toList()))));
+      expect(TrickBook.withOwnTrick({'moose': bonus}, superTricks: true), 0);
+      // Every other trick is enough for Trick Collector.
+      expect(
+        TrickBook.withEveryTrick({'moose': TrickBook.allFor(maple).toSet()}),
+        1,
+      );
     });
 
     test('tricks are remembered for each character, run after run', () async {

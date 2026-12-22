@@ -356,6 +356,41 @@ class WordManager {
     }
   }
 
+  /// A harder word for the bonus jump after a perfect run, from the same
+  /// list: one not played this run if there is one (otherwise any but the
+  /// last), the hardest first, then the most often missed, then one not
+  /// mastered yet; ties in random order.
+  SpellingWord bonusWord() {
+    final played = {for (final a in _answers) a.word};
+    final fresh = [
+      for (final w in _words)
+        if (!played.contains(w.word)) w,
+    ];
+    final others = [
+      for (final w in _words)
+        if (w != _last) w,
+    ];
+    final pool = fresh.isNotEmpty
+        ? fresh
+        : others.isNotEmpty
+        ? others
+        : _words;
+    final tieBreak = {for (final w in pool) w: _random.nextDouble()};
+    final ranked = [...pool]
+      ..sort((a, b) {
+        final byDifficulty = b.game.difficulty.compareTo(a.game.difficulty);
+        if (byDifficulty != 0) return byDifficulty;
+        final wrongA = _stats[a.word]?.timesWrong ?? 0;
+        final wrongB = _stats[b.word]?.timesWrong ?? 0;
+        if (wrongA != wrongB) return wrongB.compareTo(wrongA);
+        final masteredA = _stats[a.word]?.mastered ?? false;
+        final masteredB = _stats[b.word]?.mastered ?? false;
+        if (masteredA != masteredB) return masteredA ? 1 : -1;
+        return tieBreak[a]!.compareTo(tieBreak[b]!);
+      });
+    return ranked.first;
+  }
+
   /// Words answered wrongly at least once this run, most mistakes first
   /// (shown on the results screen).
   List<SpellingWord> get missedThisRun => _missedThisRun();

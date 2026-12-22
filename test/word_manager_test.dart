@@ -244,4 +244,36 @@ void main() {
     }
     expect(first15, isNot(contains(fixed)));
   });
+
+  test('the bonus word: a hard one not played this run, from the list', () {
+    final manager = WordManager(sampleWords, random: Random(3));
+    final played = <String>{};
+    for (var i = 0; i < 5; i++) {
+      final w = manager.next();
+      manager.recordAnswer(w, w.game.missing);
+      played.add(w.word);
+    }
+    final bonus = manager.bonusWord();
+    expect(sampleWords, contains(bonus));
+    expect(played, isNot(contains(bonus.word)));
+    final hardestLeft = sampleWords
+        .where((w) => !played.contains(w.word))
+        .map((w) => w.game.difficulty)
+        .reduce(max);
+    expect(bonus.game.difficulty, hardestLeft);
+  });
+
+  test('the bonus word from a list that has all been played', () {
+    final two = [_word(sampleWords[0].word), _word(sampleWords[1].word)];
+    final manager = WordManager(two, random: Random(1));
+    for (var i = 0; i < 2; i++) {
+      final w = manager.next();
+      manager.recordAnswer(w, w.game.missing);
+    }
+    final last = manager.answers.last.word;
+    expect(manager.bonusWord().word, isNot(last)); // Not the one just had.
+    final one = WordManager([two.first]);
+    one.recordAnswer(one.next(), two.first.game.missing);
+    expect(one.bonusWord(), two.first); // The only word there is.
+  });
 }

@@ -81,9 +81,12 @@ abstract final class TrickBook {
   ];
 
   /// Every trick [character] can do: the shared ones and their own.
+  /// (Not the bonus tricks: they're only on the bonus jump, so they
+  /// don't count towards the trick badges.)
   static List<String> allFor(SkiCharacter character) => [
     ...shared,
-    for (final t in character.tricks) keyOf(t.trick),
+    for (final t in character.tricks)
+      if (!t.isBonus) keyOf(t.trick),
   ];
 
   /// Adds [landed] (this run's tricks) to [characterId]'s, saves, and
@@ -109,7 +112,10 @@ abstract final class TrickBook {
   }) => characters.where((c) {
     final done = tricks[c.id] ?? const {};
     return c.tricks.any(
-      (t) => t.isSuper == superTricks && done.contains(keyOf(t.trick)),
+      (t) =>
+          !t.isBonus &&
+          t.isSuper == superTricks &&
+          done.contains(keyOf(t.trick)),
     );
   }).length;
 

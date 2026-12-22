@@ -58,6 +58,12 @@ abstract interface class SoundEffects {
   /// [poof] false, when the hazard's own sound is already a poof).
   Future<void> wipeout({bool poof = true});
 
+  /// One firework: a whistle, a soft pop and a crackle (the bonus jump).
+  Future<void> firework();
+
+  /// A short trumpet fanfare (crossing the finish after the bonus jump).
+  Future<void> finishFanfare();
+
   /// How many different chime pitches there are.
   static const int chimeSteps = 8;
 }
@@ -76,6 +82,8 @@ class GameSounds implements SoundEffects {
   static const _takeoff = 'takeoff.wav';
   static const _sparkle = 'sparkle.wav';
   static const _cheerShort = 'cheer_short.wav';
+  static const _firework = 'firework.wav';
+  static const _fanfare = 'fanfare.wav';
   static String _hazardFile(HazardSound s) => '${s.name}.wav';
   static final Map<HazardSound, AudioPool> _hazardPools = {};
   static final _chimes = [
@@ -96,6 +104,7 @@ class GameSounds implements SoundEffects {
   static AudioPool? _takeoffPool;
   static AudioPool? _sparklePool;
   static AudioPool? _cheerShortPool;
+  static AudioPool? _fireworkPool;
   static final Map<int, AudioPool> _chimePools = {};
   static Future<void>? _pooling;
 
@@ -126,6 +135,8 @@ class GameSounds implements SoundEffects {
       _takeoff,
       _sparkle,
       _cheerShort,
+      _firework,
+      _fanfare,
       ..._chimes,
       for (final s in HazardSound.values) _hazardFile(s),
     ]);
@@ -160,6 +171,12 @@ class GameSounds implements SoundEffects {
       minPlayers: 1,
       maxPlayers: 1,
     );
+    // Fireworks overlap a little.
+    _fireworkPool = await FlameAudio.createPool(
+      _firework,
+      minPlayers: 3,
+      maxPlayers: 3,
+    );
     // One player each: a hazard sound plays once per wrong landing.
     for (final s in HazardSound.values) {
       _hazardPools[s] = await FlameAudio.createPool(
@@ -187,6 +204,21 @@ class GameSounds implements SoundEffects {
   Future<void> cheer() async {
     if (!AppSettings.soundOn.value) return;
     await FlameAudio.play(_cheer, volume: 0.9);
+  }
+
+  @override
+  Future<void> firework() async {
+    if (!AppSettings.soundOn.value) return;
+    final pool = _fireworkPool;
+    pool == null
+        ? await FlameAudio.play(_firework, volume: 0.5)
+        : await pool.start(volume: 0.5);
+  }
+
+  @override
+  Future<void> finishFanfare() async {
+    if (!AppSettings.soundOn.value) return;
+    await FlameAudio.play(_fanfare, volume: 0.8);
   }
 
   @override
